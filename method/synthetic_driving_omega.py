@@ -38,8 +38,8 @@ class DrivingConfig:
     batch_size: int = 384
     lr: float = 2e-3
     diffusion_steps: int = 96
-    agents: int = 4
-    horizon: int = 16
+    agents: int = 2
+    horizon: int = 8
     history_frames: int = 2
     hidden_dim: int = 384
     time_dim: int = 48
@@ -47,13 +47,13 @@ class DrivingConfig:
     beta_start: float = 1e-4
     beta_end: float = 2e-2
     warmup_fraction: float = 0.55
-    guidance_steps: int = 5
-    guidance_step_size: float = 0.14
-    guidance_scale: float = 1.15
-    kappa: float = 0.22
-    goal_weight: float = 1.8
-    single_agent_weight: float = 2.4
-    interaction_weight: float = 3.5
+    guidance_steps: int = 12
+    guidance_step_size: float = 0.08
+    guidance_scale: float = 1.0
+    kappa: float = 6.0
+    goal_weight: float = 0.8
+    single_agent_weight: float = 8.0
+    interaction_weight: float = 8.0
     device: str = "cpu"
 
 
@@ -179,7 +179,7 @@ def _road_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
     lane_dist = torch.minimum((y - 1.8).abs(), (y + 1.8).abs())
     offroad = F.softplus(4.0 * (y.abs() - ROAD_HALF_WIDTH)).square()
     weights = time_weights.view(1, 1, -1)
-    return ((0.04 * lane_dist.square() + 1.2 * offroad) * weights).mean(dim=(1, 2))
+    return ((0.08 * lane_dist.square() + 8.0 * offroad) * weights).mean(dim=(1, 2))
 
 
 def _state_bounds_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
@@ -188,7 +188,7 @@ def _state_bounds_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
     speed_cost = F.softplus(2.0 * (1.0 - speed)).square() + F.softplus(2.0 * (speed - 12.5)).square()
     heading_cost = F.softplus(5.0 * (heading.abs() - 0.55)).square()
     weights = time_weights.view(1, 1, -1)
-    return ((0.05 * speed_cost + 0.1 * heading_cost) * weights).mean(dim=(1, 2))
+    return ((0.15 * speed_cost + 0.3 * heading_cost) * weights).mean(dim=(1, 2))
 
 
 def _collision_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
@@ -218,9 +218,11 @@ def omega_reward(scene_norm: Tensor, goals: Tensor, config: DrivingConfig, phase
         + _road_cost(scene, weights)
         + _state_bounds_cost(scene, weights)
     )
-    cost = config.single_agent_weight * single_agent + config.goal_weight * _goal_cost(scene, goals)
-    if phase == "rolling":
-        cost = cost + config.interaction_weight * _collision_cost(scene, weights)
+    cost = (
+        config.single_agent_weight * single_agent
+        + config.goal_weight * _goal_cost(scene, goals)
+        + config.interaction_weight * _collision_cost(scene, weights)
+    )
     return -cost
 
 

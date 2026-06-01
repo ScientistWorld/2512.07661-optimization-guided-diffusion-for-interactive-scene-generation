@@ -37,11 +37,15 @@
   - Base generated scenes: goal distance 22.46, goal success 6.05%, collision-scene rate 90.33%, off-road-scene rate 80.37%, kinematic feasibility 0.0%, validity 0.0%.
   - OMEGA generated scenes: goal distance 15.09, goal success 11.82%, collision-scene rate 91.99%, off-road-scene rate 76.46%, kinematic feasibility 0.0%, validity 0.0%.
   - Interpretation: OMEGA moved toward the requested goal and reduced off-road rate, but the synthetic target was too far out of distribution and the sampling setup lacked observed-history conditioning; this does not justify a milestone above `core_claim_plus`.
+- Job `ba1861c2-43f` reran the revised synthetic driving setup and validation passed structurally, but the result still is not a successful driving reproduction:
+  - Base generated scenes: goal distance 101.75, goal success 0.00%, collision-scene rate 50.68%, off-road-scene rate 98.83%, kinematic feasibility 0.39%, validity 0.0%.
+  - OMEGA generated scenes: goal distance 71.35, goal success 0.10%, collision-scene rate 64.75%, off-road-scene rate 98.34%, kinematic feasibility 1.56%, validity 0.0%.
+  - Interpretation: OMEGA improved controllability and kinematics, but the compact driving generator is still too poor for scene-validity claims. The next iteration scales the synthetic target down to two agents and eight frames, uses reference-terminal goals, and applies stronger KL-bounded structural guidance.
 
 ## Remaining
 
 - Run the new synthetic driving job in the compute container, inspect whether OMEGA improves goal-conditioned validity over the standard DDPM baseline, and document the resulting scores.
-- Rerun the revised synthetic driving target after the feasibility fixes: same-lane goals, first two frames inpainted as observed history, stronger structural guidance, and a documented kinematic threshold matched to the scaled synthetic state space.
+- Rerun the scaled-down synthetic driving target after reducing the generated scene dimension to two agents and eight frames, switching to reference-terminal feasible goals, and increasing structural guidance strength.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 
@@ -53,6 +57,7 @@
 - Local smoke execution of the synthetic driving module is blocked by missing login-node `numpy`; this is expected because Python packages are installed through `environment/setup.sh` for container jobs.
 - `validate.py` rejects score experiments not listed in `scoring/reference.json`. The synthetic driving evaluator originally defaulted to a new experiment name, which would have failed after a successful job. Fixed by mapping the scaled synthetic run onto the paper's existing `goal_conditioned_controllability` score schema and documenting that active target.
 - The first synthetic driving target used opposite-lane goals even though the procedural training distribution has lane-following trajectories only. This made the controllability request conflict with the learned prior. Fixed by generating feasible same-lane goals and adding observed-history inpainting, which better matches the paper's conditional scene-generation setup.
+- The second synthetic driving run still had zero scene validity. It did show the expected direction for goal distance and kinematic feasibility, but off-road failure dominated. The current fix reduces scene dimensionality and makes the target goal an actual feasible reference terminal state so the scaled DDPM can learn the distribution within the available GPU budget.
 
 ## Deviations from Paper
 

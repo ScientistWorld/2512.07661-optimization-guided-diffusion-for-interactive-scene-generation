@@ -64,17 +64,10 @@ def sample_batch(
 def goal_from_scene(scene: Tensor, agent_index: int = 0) -> Tensor:
     """Create a feasible terminal goal for one target agent.
 
-    The goal asks the agent to make realistic longitudinal progress while
-    staying near its current lane center. This keeps the controllability target
-    inside the training distribution; the challenge is satisfying the requested
-    endpoint while preserving multi-agent scene validity.
+    The goal is the terminal position of a feasible reference rollout. This
+    keeps the controllability target inside the training distribution; the
+    challenge is satisfying the requested endpoint while preserving multi-agent
+    scene validity.
     """
 
-    start = scene[:, agent_index, 0, :2]
-    current_lane = scene[:, agent_index, 0, 1]
-    lane_center = torch.where(
-        current_lane > 0,
-        torch.full_like(current_lane, 1.8),
-        torch.full_like(current_lane, -1.8),
-    )
-    return torch.stack([start[:, 0] + 36.0, lane_center], dim=-1)
+    return scene[:, agent_index, -1, :2].clone()

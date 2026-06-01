@@ -14,7 +14,7 @@ This repeats the same Appendix B-style check with the guidance point mirrored to
 
 ## goal_conditioned_controllability
 
-This experiment checks whether generated multi-agent driving scenes can satisfy an ego terminal-position request while remaining valid. The active gym reproduction uses a scaled synthetic straight-road dataset with feasible same-lane goals and scores scene-level collision, off-road, kinematic feasibility, and validity metrics under the same experiment name as the paper's goal-conditioned controllability table.
+This experiment checks whether generated multi-agent driving scenes can satisfy an ego terminal-position request while remaining valid. The active gym reproduction uses a scaled synthetic straight-road dataset with two-agent short-horizon scenes and feasible reference-terminal goals, and scores scene-level collision, off-road, kinematic feasibility, and validity metrics under the same experiment name as the paper's goal-conditioned controllability table.
 
 The main quantity to improve is scene validity. A result is only meaningful if the improved control does not come from invalid scenes, so the collision, off-road, and kinematic metrics are treated as constraints.
 

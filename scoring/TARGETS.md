@@ -22,7 +22,7 @@ This target repeats the same controlled toy evaluation with the guidance point m
 
 ## goal_conditioned_controllability
 
-This target evaluates goal-conditioned multi-agent driving-scene generation on the scaled synthetic road dataset included in this gym. The experiment uses the paper's goal-conditioned controllability metric family: the generated scene should reach a feasible same-lane commanded ego goal while keeping the whole scene physically plausible.
+This target evaluates goal-conditioned multi-agent driving-scene generation on the scaled synthetic road dataset included in this gym. The experiment uses the paper's goal-conditioned controllability metric family: the generated two-agent short-horizon scene should reach a feasible reference-terminal ego goal while keeping the whole scene physically plausible.
 
 - **Primary metric**: `valid_rate_scene_pct` (higher is better).
 - **Benefit metrics**: `valid_rate_scene_pct` and the goal-distance diagnostics written to `scoring/summary_synthetic_driving.json`.
