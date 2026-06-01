@@ -15,4 +15,4 @@
 - In both settings, objective-only guidance collapsed off manifold, while KL-constrained OMEGA improved guidance over unguided DDPM and preserved manifold fidelity.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`. The runnable environment reproduces the paper's core OMEGA re-anchoring mechanism on Appendix B's controlled toy setting and one additional mirrored setting. Full nuPlan/Waymo driving-scene reproduction remains blocked by unavailable public Nexus/OMEGA driving assets in the provided paper workspace.
+- Completed at milestone `core_claim_plus`.

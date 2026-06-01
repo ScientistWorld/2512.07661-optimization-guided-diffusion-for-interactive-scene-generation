@@ -123,12 +123,32 @@ Adversarial generation uses the free-exploration setting with one attacker vehic
 
 </details>
 
+### Iteration 2: gpt-5.5
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 6m | **GPU**: 0.0h
+- **Jobs**: 4 total (3 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-01 19:05] - method_runs
+- The Appendix B toy DDPM and OMEGA sampler executed end-to-end in compute jobs.
+
+### [2026-06-01 19:10] - core_claim
+- The toy experiment showed that KL-constrained OMEGA moves samples toward guidance while preserving the learned manifold far better than objective-only guidance.
+
+### [2026-06-01 19:13] - core_claim_plus
+- Job `a15a2e4f-912` reproduced the Appendix B toy claim on both the original guidance point and a mirrored low-density guidance point.
+- In both settings, objective-only guidance collapsed off manifold, while KL-constrained OMEGA improved guidance over unguided DDPM and preserved manifold fidelity.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `method_runs`.
+- Completed at milestone `core_claim_plus`.
