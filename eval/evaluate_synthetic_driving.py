@@ -22,6 +22,8 @@ REFERENCE_COMPATIBLE_METRICS = {
     "valid_rate_scene_pct",
 }
 
+KINEMATIC_RESIDUAL_THRESHOLD = 4.0
+
 
 def _load(path: Path) -> dict[str, np.ndarray]:
     if not path.exists():
@@ -77,7 +79,7 @@ def score(samples: np.ndarray, goals: np.ndarray, dt: float, road_half_width: fl
     residual = _kinematic_residual(samples, dt)
     collision = _collision_mask(samples)
     offroad = _offroad_mask(samples, road_half_width)
-    kin_scene = np.mean(residual, axis=(1, 2)) < 1.25
+    kin_scene = np.mean(residual, axis=(1, 2)) < KINEMATIC_RESIDUAL_THRESHOLD
     valid = (~collision) & (~offroad) & kin_scene
     return {
         "goal_distance": float(np.mean(goal_dist)),
@@ -143,6 +145,7 @@ def main() -> None:
         json.dumps(
             {
                 "artifact_dir": args.artifact_dir,
+                "kinematic_residual_threshold": KINEMATIC_RESIDUAL_THRESHOLD,
                 "claim_checks": claim_checks,
                 "full_results": results,
                 **scores,

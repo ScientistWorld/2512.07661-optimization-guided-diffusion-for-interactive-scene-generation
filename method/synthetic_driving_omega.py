@@ -40,19 +40,20 @@ class DrivingConfig:
     diffusion_steps: int = 96
     agents: int = 4
     horizon: int = 16
+    history_frames: int = 2
     hidden_dim: int = 384
     time_dim: int = 48
     samples: int = 1024
     beta_start: float = 1e-4
     beta_end: float = 2e-2
-    warmup_fraction: float = 0.34
-    guidance_steps: int = 3
-    guidance_step_size: float = 0.11
-    guidance_scale: float = 0.65
-    kappa: float = 0.045
-    goal_weight: float = 2.0
-    single_agent_weight: float = 1.0
-    interaction_weight: float = 1.35
+    warmup_fraction: float = 0.55
+    guidance_steps: int = 5
+    guidance_step_size: float = 0.14
+    guidance_scale: float = 1.15
+    kappa: float = 0.22
+    goal_weight: float = 1.8
+    single_agent_weight: float = 2.4
+    interaction_weight: float = 3.5
     device: str = "cpu"
 
 
@@ -178,7 +179,16 @@ def _road_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
     lane_dist = torch.minimum((y - 1.8).abs(), (y + 1.8).abs())
     offroad = F.softplus(4.0 * (y.abs() - ROAD_HALF_WIDTH)).square()
     weights = time_weights.view(1, 1, -1)
-    return ((0.04 * lane_dist.square() + 0.5 * offroad) * weights).mean(dim=(1, 2))
+    return ((0.04 * lane_dist.square() + 1.2 * offroad) * weights).mean(dim=(1, 2))
+
+
+def _state_bounds_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
+    speed = scene[:, :, :, 2]
+    heading = scene[:, :, :, 3]
+    speed_cost = F.softplus(2.0 * (1.0 - speed)).square() + F.softplus(2.0 * (speed - 12.5)).square()
+    heading_cost = F.softplus(5.0 * (heading.abs() - 0.55)).square()
+    weights = time_weights.view(1, 1, -1)
+    return ((0.05 * speed_cost + 0.1 * heading_cost) * weights).mean(dim=(1, 2))
 
 
 def _collision_cost(scene: Tensor, time_weights: Tensor) -> Tensor:
@@ -202,7 +212,12 @@ def omega_reward(scene_norm: Tensor, goals: Tensor, config: DrivingConfig, phase
     else:
         weights[: frontier + 1] = 1.0
 
-    single_agent = _kinematic_cost(scene, weights) + _smoothness_cost(scene, weights) + _road_cost(scene, weights)
+    single_agent = (
+        _kinematic_cost(scene, weights)
+        + _smoothness_cost(scene, weights)
+        + _road_cost(scene, weights)
+        + _state_bounds_cost(scene, weights)
+    )
     cost = config.single_agent_weight * single_agent + config.goal_weight * _goal_cost(scene, goals)
     if phase == "rolling":
         cost = cost + config.interaction_weight * _collision_cost(scene, weights)
@@ -256,7 +271,15 @@ def sample(
     torch.manual_seed(config.seed + 100)
     init_reference = sample_batch(config.samples, config.agents, config.horizon, device)
     goals = goal_from_scene(init_reference, 0)
+    condition_clean = normalize_scene(init_reference)
+    history_frames = max(1, min(config.history_frames, config.horizon))
     x_t = torch.randn(config.samples, config.agents, config.horizon, 4, device=device)
+    t_terminal = torch.full((config.samples,), config.diffusion_steps - 1, dtype=torch.long, device=device)
+    x_t[:, :, :history_frames, :] = schedule.q_sample(
+        condition_clean[:, :, :history_frames, :],
+        t_terminal,
+        torch.randn_like(condition_clean[:, :, :history_frames, :]),
+    )
     rolling_start = max(1, int(config.diffusion_steps * config.warmup_fraction))
     kl_values: list[Tensor] = []
 
@@ -276,8 +299,19 @@ def sample(
         else:
             x0_anchor = x0_tilde
 
+        x0_anchor = x0_anchor.clone()
+        x0_anchor[:, :, :history_frames, :] = condition_clean[:, :, :history_frames, :]
         z = torch.randn_like(x_t) if step > 0 else torch.zeros_like(x_t)
         x_t = a_t * x0_anchor + c_t * x_t + sigma_t * z
+        if step > 0:
+            t_prev = torch.full((config.samples,), step - 1, dtype=torch.long, device=device)
+            x_t[:, :, :history_frames, :] = schedule.q_sample(
+                condition_clean[:, :, :history_frames, :],
+                t_prev,
+                torch.randn_like(condition_clean[:, :, :history_frames, :]),
+            )
+        else:
+            x_t[:, :, :history_frames, :] = condition_clean[:, :, :history_frames, :]
 
     samples = denormalize_scene(x_t.detach()).cpu()
     diagnostics: Dict[str, Tensor] = {

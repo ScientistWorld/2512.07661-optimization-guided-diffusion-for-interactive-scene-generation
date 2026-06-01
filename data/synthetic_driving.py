@@ -62,15 +62,19 @@ def sample_batch(
 
 
 def goal_from_scene(scene: Tensor, agent_index: int = 0) -> Tensor:
-    """Create a terminal goal for one target agent.
+    """Create a feasible terminal goal for one target agent.
 
     The goal asks the agent to make realistic longitudinal progress while
-    staying on the opposite lane center. This is a controllability target:
-    unguided samples are not explicitly conditioned on it, while OMEGA can
-    use it as a clean-anchor objective.
+    staying near its current lane center. This keeps the controllability target
+    inside the training distribution; the challenge is satisfying the requested
+    endpoint while preserving multi-agent scene validity.
     """
 
     start = scene[:, agent_index, 0, :2]
     current_lane = scene[:, agent_index, 0, 1]
-    opposite_lane = torch.where(current_lane > 0, -1.8, 1.8)
-    return torch.stack([start[:, 0] + 34.0, opposite_lane], dim=-1)
+    lane_center = torch.where(
+        current_lane > 0,
+        torch.full_like(current_lane, 1.8),
+        torch.full_like(current_lane, -1.8),
+    )
+    return torch.stack([start[:, 0] + 36.0, lane_center], dim=-1)

@@ -12,5 +12,10 @@
 - Continued the handoff audit after the reset to `core_claim`; restored `core_claim_plus` because the completed toy artifacts and independent evaluator pass `python validate.py --compare`.
 - Fixed the pending synthetic-driving scoring path so it writes reference-compatible `goal_conditioned_controllability` metrics and documented that active target before submission.
 
+### [2026-06-01 19:29] - core_claim_plus
+- Compute job `a4f4a834-8f3` completed successfully and preserved the two validated Appendix B toy results.
+- The first synthetic driving expansion did not yet support a higher milestone: OMEGA improved goal distance but both methods had zero scene validity and zero kinematic feasibility.
+- Adjusted the synthetic driving target to use feasible same-lane goals, observed-history inpainting, stronger structural guidance, and a documented kinematic threshold for the scaled state space; resubmitting the driving-only run.
+
 ## Stop Justification
 - Not stopped. The current validated milestone is `core_claim_plus`; the next job expands the reproduction toward the paper's multi-agent driving setting.

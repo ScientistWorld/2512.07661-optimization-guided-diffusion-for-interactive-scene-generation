@@ -13,9 +13,9 @@ set -e
 
 cd /home/user
 
-export OMEGA_TRAIN_STEPS="${OMEGA_TRAIN_STEPS:-4000}"
-export OMEGA_SAMPLES="${OMEGA_SAMPLES:-4096}"
-export OMEGA_DIFFUSION_STEPS="${OMEGA_DIFFUSION_STEPS:-100}"
+export OMEGA_DRIVING_TRAIN_STEPS="${OMEGA_DRIVING_TRAIN_STEPS:-6000}"
+export OMEGA_DRIVING_SAMPLES="${OMEGA_DRIVING_SAMPLES:-1024}"
+export OMEGA_DRIVING_DIFFUSION_STEPS="${OMEGA_DRIVING_DIFFUSION_STEPS:-96}"
 
-bash scripts/reproduce.sh
+bash scripts/synthetic_driving.sh outputs/synthetic_driving checkpoints/synthetic_driving_ddpm.pt
 python validate.py --compare

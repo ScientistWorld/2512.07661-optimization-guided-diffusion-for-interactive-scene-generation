@@ -33,10 +33,15 @@
   - Objective-only guidance: guidance distance 0.025, nearest-mode distance 1.683, mode coverage 0.200, mode entropy 0.000, off-manifold rate 1.000.
   - OMEGA: guidance distance 2.174, nearest-mode distance 0.303, mode coverage 0.600, mode entropy 0.707, mode JSD 0.119, off-manifold rate 0.0054.
   - Interpretation: the core OMEGA ordering holds on a second low-density guidance target.
+- Job `a4f4a834-8f3` completed the first synthetic driving run and validation passed structurally, but the result is not a successful driving reproduction:
+  - Base generated scenes: goal distance 22.46, goal success 6.05%, collision-scene rate 90.33%, off-road-scene rate 80.37%, kinematic feasibility 0.0%, validity 0.0%.
+  - OMEGA generated scenes: goal distance 15.09, goal success 11.82%, collision-scene rate 91.99%, off-road-scene rate 76.46%, kinematic feasibility 0.0%, validity 0.0%.
+  - Interpretation: OMEGA moved toward the requested goal and reduced off-road rate, but the synthetic target was too far out of distribution and the sampling setup lacked observed-history conditioning; this does not justify a milestone above `core_claim_plus`.
 
 ## Remaining
 
 - Run the new synthetic driving job in the compute container, inspect whether OMEGA improves goal-conditioned validity over the standard DDPM baseline, and document the resulting scores.
+- Rerun the revised synthetic driving target after the feasibility fixes: same-lane goals, first two frames inpainted as observed history, stronger structural guidance, and a documented kinematic threshold matched to the scaled synthetic state space.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 
@@ -47,6 +52,7 @@
 - Job `d2205063-f44` failed before training because `scripts/method.sh` forwarded its positional output/checkpoint arguments into `omega_toy.py` after adding support for extra method options. Fixed by shifting positional arguments before forwarding remaining options.
 - Local smoke execution of the synthetic driving module is blocked by missing login-node `numpy`; this is expected because Python packages are installed through `environment/setup.sh` for container jobs.
 - `validate.py` rejects score experiments not listed in `scoring/reference.json`. The synthetic driving evaluator originally defaulted to a new experiment name, which would have failed after a successful job. Fixed by mapping the scaled synthetic run onto the paper's existing `goal_conditioned_controllability` score schema and documenting that active target.
+- The first synthetic driving target used opposite-lane goals even though the procedural training distribution has lane-following trajectories only. This made the controllability request conflict with the learned prior. Fixed by generating feasible same-lane goals and adding observed-history inpainting, which better matches the paper's conditional scene-generation setup.
 
 ## Deviations from Paper
 
