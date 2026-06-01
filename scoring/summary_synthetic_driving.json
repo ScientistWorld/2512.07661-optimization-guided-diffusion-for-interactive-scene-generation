@@ -1,32 +1,33 @@
 {
   "artifact_dir": "outputs/synthetic_driving",
+  "kinematic_residual_threshold": 4.0,
   "claim_checks": {
     "omega_improves_goal_distance": true,
     "omega_improves_valid_rate": false,
-    "omega_reduces_collision_or_offroad": true,
-    "goal_distance_gain": 7.374823594154886,
+    "omega_reduces_collision_or_offroad": false,
+    "goal_distance_gain": 30.402518884064506,
     "valid_rate_gain_pct": 0.0
   },
   "full_results": {
     "nexus": {
-      "goal_distance": 22.46140706521745,
-      "goal_success_pct": 6.0546875,
-      "collision_rate_scene_pct": 90.33203125,
-      "offroad_rate_scene_pct": 80.37109375,
-      "kinematic_feasibility_scene_pct": 0.0,
+      "goal_distance": 101.75155951079799,
+      "goal_success_pct": 0.0,
+      "collision_rate_scene_pct": 50.68359375,
+      "offroad_rate_scene_pct": 98.828125,
+      "kinematic_feasibility_scene_pct": 0.390625,
       "valid_rate_scene_pct": 0.0,
-      "mean_kinematic_residual": 7.829966881475765,
-      "mean_abs_jerk": 25.608887636886813
+      "mean_kinematic_residual": 27.5758320763392,
+      "mean_abs_jerk": 94.82503098578519
     },
     "nexus_omega": {
-      "goal_distance": 15.086583471062564,
-      "goal_success_pct": 11.81640625,
-      "collision_rate_scene_pct": 91.9921875,
-      "offroad_rate_scene_pct": 76.46484375,
-      "kinematic_feasibility_scene_pct": 0.0,
+      "goal_distance": 71.34904062673348,
+      "goal_success_pct": 0.09765625,
+      "collision_rate_scene_pct": 64.74609375,
+      "offroad_rate_scene_pct": 98.33984375,
+      "kinematic_feasibility_scene_pct": 1.5625,
       "valid_rate_scene_pct": 0.0,
-      "mean_kinematic_residual": 6.126977916076525,
-      "mean_abs_jerk": 23.036313107778625
+      "mean_kinematic_residual": 17.941013148547118,
+      "mean_abs_jerk": 79.3132129002841
     }
   },
   "experiments": {
@@ -89,15 +90,15 @@
     "goal_conditioned_controllability": {
       "results": {
         "nexus": {
-          "collision_rate_scene_pct": 90.33203125,
-          "offroad_rate_scene_pct": 80.37109375,
-          "kinematic_feasibility_scene_pct": 0.0,
+          "collision_rate_scene_pct": 50.68359375,
+          "offroad_rate_scene_pct": 98.828125,
+          "kinematic_feasibility_scene_pct": 0.390625,
           "valid_rate_scene_pct": 0.0
         },
         "nexus_omega": {
-          "collision_rate_scene_pct": 91.9921875,
-          "offroad_rate_scene_pct": 76.46484375,
-          "kinematic_feasibility_scene_pct": 0.0,
+          "collision_rate_scene_pct": 64.74609375,
+          "offroad_rate_scene_pct": 98.33984375,
+          "kinematic_feasibility_scene_pct": 1.5625,
           "valid_rate_scene_pct": 0.0
         }
       }

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Run the existing Appendix B toy reproduction plus the new synthetic multi-agent driving OMEGA experiment in the compute container; expect scores.json to include all three targets and validate.py --compare to pass."
+notes: "Rerun only the revised synthetic multi-agent driving OMEGA experiment after fixing feasible same-lane goals, observed-history inpainting, stronger structural guidance, and the scaled kinematic threshold; expect goal_conditioned_controllability to improve beyond the failed zero-validity run while existing toy scores remain valid."
