@@ -1,0 +1,33 @@
+{
+  "artifact_dir": "outputs/toy",
+  "experiments": {
+    "appendix_toy_manifold_guidance": {
+      "results": {
+        "standard_ddpm": {
+          "guidance_distance": 3.3911275369157314,
+          "nearest_mode_distance": 0.21363197370048195,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.988022377858064,
+          "mode_jsd": 0.004731632983204691,
+          "off_manifold_rate": 0.0068359375
+        },
+        "objective_no_kl": {
+          "guidance_distance": 0.03106186121836647,
+          "nearest_mode_distance": 1.6761376910780545,
+          "mode_coverage": 0.2,
+          "mode_entropy": -0.0,
+          "mode_jsd": 0.4228104552401625,
+          "off_manifold_rate": 1.0
+        },
+        "omega": {
+          "guidance_distance": 2.4428716276915696,
+          "nearest_mode_distance": 0.25192771845388584,
+          "mode_coverage": 0.6,
+          "mode_entropy": 0.7803239816161405,
+          "mode_jsd": 0.09607536124562635,
+          "off_manifold_rate": 0.0078125
+        }
+      }
+    }
+  }
+}
