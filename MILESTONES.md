@@ -22,4 +22,4 @@
 - Scaled the synthetic driving target down to a two-agent short-horizon setting with reference-terminal goals and stronger structural OMEGA guidance; resubmitting the driving-only run.
 
 ## Stop Justification
-- Not stopped. The current validated milestone is `core_claim_plus`; the next job expands the reproduction toward the paper's multi-agent driving setting.
+- Completed at milestone `core_claim_plus`.

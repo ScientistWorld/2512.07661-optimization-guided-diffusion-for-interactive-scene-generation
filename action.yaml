@@ -1,8 +1,9 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: true
+# This iteration writes files only — do NOT submit compute jobs.
+# Once you set action to 'done', STOP immediately.
+# Do NOT sleep, poll, or wait. The system reads this file
+# only after your turn ends.
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Rerun the scaled-down synthetic driving OMEGA experiment: two agents, eight frames, observed-history inpainting, feasible reference-terminal goals, and stronger KL-bounded structural guidance. Previous driving runs had zero validity; this run tests whether the scaled target now supports the driving controllability claim while existing toy scores remain valid."
+notes: ""
