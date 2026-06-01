@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Rerun only the revised synthetic multi-agent driving OMEGA experiment after fixing feasible same-lane goals, observed-history inpainting, stronger structural guidance, and the scaled kinematic threshold; expect goal_conditioned_controllability to improve beyond the failed zero-validity run while existing toy scores remain valid."
+notes: "Rerun the scaled-down synthetic driving OMEGA experiment: two agents, eight frames, observed-history inpainting, feasible reference-terminal goals, and stronger KL-bounded structural guidance. Previous driving runs had zero validity; this run tests whether the scaled target now supports the driving controllability claim while existing toy scores remain valid."
