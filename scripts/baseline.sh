@@ -17,4 +17,13 @@ set -e
 
 cd /home/user
 
-# TODO: run baseline
+OUT_DIR="${1:-outputs/toy_baseline}"
+CKPT="${2:-checkpoints/toy_baseline_ddpm.pt}"
+
+python -m baseline.standard_ddpm \
+  --output-dir "$OUT_DIR" \
+  --checkpoint-out "$CKPT" \
+  --device "${OMEGA_DEVICE:-cuda}" \
+  --train-steps "${OMEGA_TRAIN_STEPS:-4000}" \
+  --samples "${OMEGA_SAMPLES:-2048}" \
+  --diffusion-steps "${OMEGA_DIFFUSION_STEPS:-100}"

@@ -1,50 +1,41 @@
 # Evaluation Targets
 
-<!-- Do not edit this unless you decide to stop -->
+## Primary: free_exploration_nuplan
 
-<!--
-Describe what a scientist could optimize and how to measure it.
+Unconstrained future generation on nuPlan should produce realistic multi-agent scenes from history and map context.
+- **Primary metric**: valid_rate_scene_pct (higher is better)
+- **Benefit metrics**: distributional JSD for nearest-agent distance, lateral deviation, angular deviation, and speed (lower is better)
+- **Constraint metrics**: collision_rate_scene_pct and offroad_rate_scene_pct (lower is better), kinematic_feasibility_scene_pct (higher is better)
+- **How to run**: evaluate generated 8-second futures for the nuPlan validation scenarios under the free-exploration protocol.
 
-If a paper claims "we get X without sacrificing Y." Your targets must
-capture BOTH sides. Without constraint targets, a scientist can trivially
-"improve" by breaking the property the paper was designed to satisfy.
+## Primary: zero_shot_waymo
 
-Three kinds of targets:
+The same generator should transfer to Waymo scenes without retraining.
+- **Primary metric**: valid_rate_scene_pct (higher is better)
+- **Benefit metrics**: distributional JSD for nearest-agent distance, lateral deviation, angular deviation, and speed (lower is better)
+- **Constraint metrics**: collision_rate_scene_pct and offroad_rate_scene_pct (lower is better), kinematic_feasibility_scene_pct (higher is better)
+- **How to run**: apply the nuPlan-trained setup directly to Waymo Motion scenarios and evaluate with the same free-exploration metrics.
 
-  PRIMARY    — the main thing the paper optimizes (accuracy, PSNR, etc.)
-  CONSTRAINT — what the paper must maintain (security, fairness, param count,
-               baseline comparison). Constraint metrics guard against cheating:
-               a scientist who ignores the constraint should score WORSE.
-  ABLATION   — what breaks when the key idea is removed (wrong-key test,
-               no-module test). Proves the method actually does something. 
-               This can be ignored if truly not important.
+## Primary: goal_conditioned_controllability
 
-For each target, write:
-- What the experiment tests (one sentence)
-- The primary metric and direction (higher/lower is better)
-- How to run evaluation
+Goal-conditioned generation should satisfy user-specified terminal goals while preserving coherent multi-agent traffic.
+- **Primary metric**: valid_rate_scene_pct (higher is better)
+- **Benefit metrics**: lateral-deviation JSD and speed JSD (lower is better)
+- **Constraint metrics**: collision_rate_scene_pct and offroad_rate_scene_pct (lower is better), kinematic_feasibility_scene_pct (higher is better)
+- **How to run**: evaluate the 100 nuPlan goal-conditioned test cases with identical goal specifications for every submitted method.
 
-Every target here MUST appear in both reference.json and scores.json.
-Do not list targets you cannot measure — phantom targets are worse than
-missing targets.
+## Primary: adversarial_scene_generation
 
-Example for a steganography paper:
+Safety-critical generation should increase attacker-ego interaction risk without collapsing into implausible or irrelevant failures.
+- **Primary metric**: ttc_lt_3s_pct (higher is better)
+- **Benefit metrics**: mean_ttc_s (lower is better), ttc_lt_1s_pct and ttc_lt_2s_pct (higher is better), ego_acceleration and ego_jerk (higher indicates stronger ego response)
+- **Constraint metrics**: ego_nonresponsible_collision_scene_pct and offroad_rate_scene_pct (lower is better), kinematic_feasibility_scene_pct (higher is better)
+- **How to run**: select an attacker from nearby vehicles in the nuPlan free-exploration setting and evaluate adversarial-risk metrics plus physical-plausibility metrics.
 
-## Primary: reconstruction_quality
-Cover and hidden scene PSNR on Blender Synthetic.
-- **Metric**: psnr (higher is better)
+## Ablation: guidance_strategy_comparison
 
-## Constraint: key_security
-Wrong-key rendering must produce incoherent output.
-- **Metric**: wrong_key_psnr (lower is better — high means security is broken)
-
-## Ablation: vs_standalone_baseline
-Cover quality should match standalone model (no hidden scene embedded).
-- **Metric**: psnr_gap (lower is better — large gap means hiding costs quality)
-
-Delete this comment block and fill in your actual targets below.
--->
-
-<!-- This is high-level. IT IS ABOUT CONCEPT, NOT NUMBERS. DO NOT INCLUDE ANY ACTUAL VALUES FROM THE PAPER OR YOUR EXPERIMENTS HERE. -->
-
-<!-- This should EXACTLY corresponds to the structure in your scores.json. -->
+The chosen guidance or refinement strategy should improve over alternative guidance baselines under the same free-exploration setting.
+- **Primary metric**: valid_rate_scene_pct (higher is better)
+- **Benefit metrics**: angular-deviation JSD and speed JSD (lower is better)
+- **Constraint metrics**: collision_rate_scene_pct and offroad_rate_scene_permille (lower is better), kinematic_feasibility_scene_pct (higher is better)
+- **How to run**: compare methods under the nuPlan free-exploration guidance-comparison protocol.

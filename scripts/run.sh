@@ -13,8 +13,9 @@ set -e
 
 cd /home/user
 
-# Example: train a model
-python method/train.py --epochs 10 --lr 0.001
+export OMEGA_TRAIN_STEPS="${OMEGA_TRAIN_STEPS:-1200}"
+export OMEGA_SAMPLES="${OMEGA_SAMPLES:-1024}"
+export OMEGA_DIFFUSION_STEPS="${OMEGA_DIFFUSION_STEPS:-80}"
 
-# Example: evaluate
-bash scripts/evaluate.sh checkpoints/best.pt
+bash scripts/reproduce.sh
+python validate.py --compare

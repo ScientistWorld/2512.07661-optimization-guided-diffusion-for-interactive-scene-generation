@@ -15,7 +15,10 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-01 18:52] - none
+- Read the paper markdown and supplementary material.
+- Identified OMEGA as a training-free KL-constrained re-anchoring method for diffusion sampling, with two-phase scheduling and an adversarial SE-IBR extension.
+- Implemented a runnable Appendix B toy reproduction for the five-Gaussian DDPM guidance experiment and packaged evaluator/scripts, but have not yet received compute-job results.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped. Submitting a compute job to test the environment and reproduction.

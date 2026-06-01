@@ -26,5 +26,9 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+ARTIFACT_DIR="${1:-outputs/toy}"
+
+python eval/evaluate_toy.py \
+  --artifact-dir "$ARTIFACT_DIR" \
+  --scores scoring/scores.json \
+  --summary scoring/summary_toy.json

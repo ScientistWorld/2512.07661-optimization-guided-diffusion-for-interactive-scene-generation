@@ -10,5 +10,15 @@ set -e
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+OUT_DIR="${1:-outputs/toy}"
+CKPT="${2:-checkpoints/toy_ddpm.pt}"
+
+python -m method.omega_toy \
+  --output-dir "$OUT_DIR" \
+  --checkpoint-out "$CKPT" \
+  --device "${OMEGA_DEVICE:-cuda}" \
+  --train-steps "${OMEGA_TRAIN_STEPS:-4000}" \
+  --samples "${OMEGA_SAMPLES:-2048}" \
+  --diffusion-steps "${OMEGA_DIFFUSION_STEPS:-100}"
+
+bash scripts/evaluate.sh "$OUT_DIR"

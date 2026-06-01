@@ -18,7 +18,6 @@ set -e
 
 cd /home/user
 
-# TODO: implement full reproduction pipeline
-# e.g.:
-#   bash scripts/baseline.sh
-#   bash scripts/method.sh
+mkdir -p outputs checkpoints scoring
+
+bash scripts/method.sh outputs/toy checkpoints/toy_ddpm.pt

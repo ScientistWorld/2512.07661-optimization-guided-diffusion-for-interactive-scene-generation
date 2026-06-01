@@ -1,0 +1,647 @@
+{
+  "experiments": {
+    "free_exploration_nuplan": {
+      "description": "Free-exploration scene generation on nuPlan validation scenarios. Primary benefit is scene validity; constraints track realism and physical plausibility from Table 1.",
+      "weight": 0.297,
+      "primary_metric": "valid_rate_scene_pct",
+      "metrics": {
+        "n_dist_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "l_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "a_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "speed_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "collision_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "collision_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
+        "offroad_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "offroad_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "kinematic_feasibility_agent_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.3
+        },
+        "kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "valid_rate_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        }
+      },
+      "results": {
+        "oracle": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.0,
+          "l_dev_jsd_1e3": 0.0,
+          "a_dev_jsd_1e3": 0.0,
+          "speed_jsd_1e3": 0.0,
+          "collision_rate_agent_pct": 0.38,
+          "collision_rate_scene_pct": 13.62,
+          "offroad_rate_agent_pct": 0.0,
+          "offroad_rate_scene_pct": 0.0,
+          "kinematic_feasibility_agent_pct": 97.4,
+          "kinematic_feasibility_scene_pct": 81.22,
+          "valid_rate_scene_pct": 71.67
+        },
+        "diffusion_policy": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.701,
+          "l_dev_jsd_1e3": 0.056,
+          "a_dev_jsd_1e3": 0.423,
+          "speed_jsd_1e3": 0.369,
+          "collision_rate_agent_pct": 1.19,
+          "collision_rate_scene_pct": 36.58,
+          "offroad_rate_agent_pct": 4.37,
+          "offroad_rate_scene_pct": 39.47,
+          "kinematic_feasibility_agent_pct": 98.46,
+          "kinematic_feasibility_scene_pct": 87.18,
+          "valid_rate_scene_pct": 34.49
+        },
+        "scenediffuser": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.933,
+          "l_dev_jsd_1e3": 0.046,
+          "a_dev_jsd_1e3": 0.395,
+          "speed_jsd_1e3": 0.234,
+          "collision_rate_agent_pct": 1.19,
+          "collision_rate_scene_pct": 37.8,
+          "offroad_rate_agent_pct": 4.84,
+          "offroad_rate_scene_pct": 41.68,
+          "kinematic_feasibility_agent_pct": 98.48,
+          "kinematic_feasibility_scene_pct": 86.96,
+          "valid_rate_scene_pct": 33.27
+        },
+        "nexus": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 1.162,
+          "l_dev_jsd_1e3": 0.041,
+          "a_dev_jsd_1e3": 0.461,
+          "speed_jsd_1e3": 1.018,
+          "collision_rate_agent_pct": 1.41,
+          "collision_rate_scene_pct": 43.12,
+          "offroad_rate_agent_pct": 4.7,
+          "offroad_rate_scene_pct": 40.13,
+          "kinematic_feasibility_agent_pct": 98.72,
+          "kinematic_feasibility_scene_pct": 88.63,
+          "valid_rate_scene_pct": 32.35
+        },
+        "nexus_omega": {
+          "type": "proposed",
+          "n_dist_jsd_1e3": 0.203,
+          "l_dev_jsd_1e3": 0.025,
+          "a_dev_jsd_1e3": 0.081,
+          "speed_jsd_1e3": 0.333,
+          "collision_rate_agent_pct": 0.19,
+          "collision_rate_scene_pct": 17.36,
+          "offroad_rate_agent_pct": 0.91,
+          "offroad_rate_scene_pct": 10.39,
+          "kinematic_feasibility_agent_pct": 99.19,
+          "kinematic_feasibility_scene_pct": 91.91,
+          "valid_rate_scene_pct": 72.27
+        }
+      }
+    },
+    "zero_shot_waymo": {
+      "description": "Zero-shot free-exploration evaluation on Waymo Motion scenarios with no retraining. Values are from Table 1.",
+      "weight": 0.198,
+      "primary_metric": "valid_rate_scene_pct",
+      "metrics": {
+        "n_dist_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "l_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "a_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "speed_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "collision_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
+        "offroad_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "valid_rate_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "collision_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "offroad_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "kinematic_feasibility_agent_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        }
+      },
+      "results": {
+        "oracle": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.0,
+          "l_dev_jsd_1e3": 0.0,
+          "a_dev_jsd_1e3": 0.0,
+          "speed_jsd_1e3": 0.0,
+          "collision_rate_agent_pct": 0.22,
+          "collision_rate_scene_pct": 7.47,
+          "offroad_rate_agent_pct": 0.0,
+          "offroad_rate_scene_pct": 0.0,
+          "kinematic_feasibility_agent_pct": 99.77,
+          "kinematic_feasibility_scene_pct": 96.33,
+          "valid_rate_scene_pct": 89.33
+        },
+        "diffusion_policy": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.034,
+          "l_dev_jsd_1e3": 0.026,
+          "a_dev_jsd_1e3": 0.081,
+          "speed_jsd_1e3": 0.229,
+          "collision_rate_agent_pct": 0.35,
+          "collision_rate_scene_pct": 19.23,
+          "offroad_rate_agent_pct": 1.04,
+          "offroad_rate_scene_pct": 11.35,
+          "kinematic_feasibility_agent_pct": 98.86,
+          "kinematic_feasibility_scene_pct": 86.74,
+          "valid_rate_scene_pct": 64.55
+        },
+        "scenediffuser": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.077,
+          "l_dev_jsd_1e3": 0.022,
+          "a_dev_jsd_1e3": 0.148,
+          "speed_jsd_1e3": 0.249,
+          "collision_rate_agent_pct": 0.39,
+          "collision_rate_scene_pct": 22.94,
+          "offroad_rate_agent_pct": 1.22,
+          "offroad_rate_scene_pct": 12.18,
+          "kinematic_feasibility_agent_pct": 98.81,
+          "kinematic_feasibility_scene_pct": 86.57,
+          "valid_rate_scene_pct": 61.01
+        },
+        "nexus": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.081,
+          "l_dev_jsd_1e3": 0.022,
+          "a_dev_jsd_1e3": 0.154,
+          "speed_jsd_1e3": 0.251,
+          "collision_rate_agent_pct": 0.38,
+          "collision_rate_scene_pct": 22.65,
+          "offroad_rate_agent_pct": 1.23,
+          "offroad_rate_scene_pct": 12.3,
+          "kinematic_feasibility_agent_pct": 98.76,
+          "kinematic_feasibility_scene_pct": 86.08,
+          "valid_rate_scene_pct": 61.71
+        },
+        "nexus_omega": {
+          "type": "proposed",
+          "n_dist_jsd_1e3": 0.019,
+          "l_dev_jsd_1e3": 0.015,
+          "a_dev_jsd_1e3": 0.05,
+          "speed_jsd_1e3": 0.198,
+          "collision_rate_agent_pct": 0.18,
+          "collision_rate_scene_pct": 11.43,
+          "offroad_rate_agent_pct": 0.37,
+          "offroad_rate_scene_pct": 4.32,
+          "kinematic_feasibility_agent_pct": 99.4,
+          "kinematic_feasibility_scene_pct": 92.65,
+          "valid_rate_scene_pct": 81.95
+        }
+      }
+    },
+    "goal_conditioned_controllability": {
+      "description": "Goal-conditioned controllability on 100 nuPlan cases. Main-paper Table 2 reports selected metrics; Table A1 reports the full metric set.",
+      "weight": 0.198,
+      "primary_metric": "valid_rate_scene_pct",
+      "metrics": {
+        "l_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "speed_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "collision_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
+        "offroad_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "valid_rate_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "n_dist_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "a_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "collision_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "offroad_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "kinematic_feasibility_agent_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        }
+      },
+      "results": {
+        "diffusion_policy": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.382,
+          "l_dev_jsd_1e3": 0.706,
+          "a_dev_jsd_1e3": 0.047,
+          "speed_jsd_1e3": 73.245,
+          "collision_rate_agent_pct": 0.81,
+          "collision_rate_scene_pct": 40.0,
+          "offroad_rate_agent_pct": 3.71,
+          "offroad_rate_scene_pct": 46.0,
+          "kinematic_feasibility_agent_pct": 96.32,
+          "kinematic_feasibility_scene_pct": 58.0,
+          "valid_rate_scene_pct": 20.0
+        },
+        "scenediffuser": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.526,
+          "l_dev_jsd_1e3": 1.405,
+          "a_dev_jsd_1e3": 0.033,
+          "speed_jsd_1e3": 75.818,
+          "collision_rate_agent_pct": 0.88,
+          "collision_rate_scene_pct": 46.0,
+          "offroad_rate_agent_pct": 4.21,
+          "offroad_rate_scene_pct": 40.0,
+          "kinematic_feasibility_agent_pct": 96.63,
+          "kinematic_feasibility_scene_pct": 59.0,
+          "valid_rate_scene_pct": 17.0
+        },
+        "nexus": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.594,
+          "l_dev_jsd_1e3": 1.618,
+          "a_dev_jsd_1e3": 0.037,
+          "speed_jsd_1e3": 76.187,
+          "collision_rate_agent_pct": 1.2,
+          "collision_rate_scene_pct": 51.0,
+          "offroad_rate_agent_pct": 5.22,
+          "offroad_rate_scene_pct": 51.0,
+          "kinematic_feasibility_agent_pct": 96.44,
+          "kinematic_feasibility_scene_pct": 55.0,
+          "valid_rate_scene_pct": 11.0
+        },
+        "nexus_omega": {
+          "type": "proposed",
+          "n_dist_jsd_1e3": 0.222,
+          "l_dev_jsd_1e3": 0.244,
+          "a_dev_jsd_1e3": 0.012,
+          "speed_jsd_1e3": 5.151,
+          "collision_rate_agent_pct": 0.1,
+          "collision_rate_scene_pct": 12.0,
+          "offroad_rate_agent_pct": 0.44,
+          "offroad_rate_scene_pct": 7.0,
+          "kinematic_feasibility_agent_pct": 99.37,
+          "kinematic_feasibility_scene_pct": 91.0,
+          "valid_rate_scene_pct": 80.0
+        }
+      }
+    },
+    "adversarial_scene_generation": {
+      "description": "Adversarial attacker-ego generation. Benefit metrics measure increased risk exposure; constraints preserve plausibility. Values are from the adversarial table in Figure 5.",
+      "weight": 0.198,
+      "primary_metric": "ttc_lt_3s_pct",
+      "metrics": {
+        "mean_ttc_s": {
+          "higher_is_better": false,
+          "coefficient": -0.6
+        },
+        "ttc_lt_1s_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "ttc_lt_2s_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.7
+        },
+        "ttc_lt_3s_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "ego_acceleration": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        },
+        "ego_jerk": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        },
+        "ego_nonresponsible_collision_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "offroad_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        }
+      },
+      "results": {
+        "oracle": {
+          "type": "baseline",
+          "mean_ttc_s": 4.904,
+          "ttc_lt_1s_pct": 0.328,
+          "ttc_lt_2s_pct": 0.949,
+          "ttc_lt_3s_pct": 2.212,
+          "ego_acceleration": 0.36,
+          "ego_jerk": 0.307,
+          "ego_nonresponsible_collision_scene_pct": 0.97,
+          "offroad_rate_scene_pct": 0.0,
+          "kinematic_feasibility_scene_pct": 81.22
+        },
+        "nexus_ft": {
+          "type": "baseline",
+          "mean_ttc_s": 4.695,
+          "ttc_lt_1s_pct": 3.239,
+          "ttc_lt_2s_pct": 5.453,
+          "ttc_lt_3s_pct": 7.214,
+          "ego_acceleration": 0.355,
+          "ego_jerk": 0.477,
+          "ego_nonresponsible_collision_scene_pct": 9.91,
+          "offroad_rate_scene_pct": 39.77,
+          "kinematic_feasibility_scene_pct": 87.08
+        },
+        "nexus_gc": {
+          "type": "baseline",
+          "mean_ttc_s": 4.631,
+          "ttc_lt_1s_pct": 3.462,
+          "ttc_lt_2s_pct": 6.179,
+          "ttc_lt_3s_pct": 8.677,
+          "ego_acceleration": 0.631,
+          "ego_jerk": 1.384,
+          "ego_nonresponsible_collision_scene_pct": 10.98,
+          "offroad_rate_scene_pct": 45.14,
+          "kinematic_feasibility_scene_pct": 45.16
+        },
+        "nexus_ctgadv": {
+          "type": "baseline",
+          "mean_ttc_s": 4.575,
+          "ttc_lt_1s_pct": 3.541,
+          "ttc_lt_2s_pct": 6.254,
+          "ttc_lt_3s_pct": 8.747,
+          "ego_acceleration": 0.794,
+          "ego_jerk": 2.145,
+          "ego_nonresponsible_collision_scene_pct": 7.12,
+          "offroad_rate_scene_pct": 26.77,
+          "kinematic_feasibility_scene_pct": 85.64
+        },
+        "nexus_omega_adv": {
+          "type": "proposed",
+          "mean_ttc_s": 4.516,
+          "ttc_lt_1s_pct": 3.45,
+          "ttc_lt_2s_pct": 7.721,
+          "ttc_lt_3s_pct": 11.599,
+          "ego_acceleration": 0.859,
+          "ego_jerk": 1.972,
+          "ego_nonresponsible_collision_scene_pct": 5.42,
+          "offroad_rate_scene_pct": 15.82,
+          "kinematic_feasibility_scene_pct": 88.98
+        }
+      }
+    },
+    "guidance_strategy_comparison": {
+      "description": "Comparison against alternative guidance strategies under nuPlan free exploration. Main Table 3 reports selected metrics and Table A2 reports the full set.",
+      "weight": 0.099,
+      "primary_metric": "valid_rate_scene_pct",
+      "metrics": {
+        "a_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "speed_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "collision_rate_scene_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
+        "offroad_rate_scene_permille": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "valid_rate_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "n_dist_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "l_dev_jsd_1e3": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "collision_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "offroad_rate_agent_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.2
+        },
+        "kinematic_feasibility_agent_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        }
+      },
+      "results": {
+        "nexus": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 1.162,
+          "l_dev_jsd_1e3": 0.041,
+          "a_dev_jsd_1e3": 0.461,
+          "speed_jsd_1e3": 1.018,
+          "collision_rate_agent_pct": 1.41,
+          "collision_rate_scene_pct": 43.12,
+          "offroad_rate_agent_pct": 4.7,
+          "offroad_rate_scene_permille": 40.13,
+          "kinematic_feasibility_agent_pct": 98.72,
+          "kinematic_feasibility_scene_pct": 88.63,
+          "valid_rate_scene_pct": 32.35
+        },
+        "nexus_ghc": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 2.368,
+          "l_dev_jsd_1e3": 0.041,
+          "a_dev_jsd_1e3": 0.694,
+          "speed_jsd_1e3": 3.222,
+          "collision_rate_agent_pct": 2.23,
+          "collision_rate_scene_pct": 49.05,
+          "offroad_rate_agent_pct": 1.58,
+          "offroad_rate_scene_permille": 11.57,
+          "kinematic_feasibility_agent_pct": 92.5,
+          "kinematic_feasibility_scene_pct": 50.29,
+          "valid_rate_scene_pct": 26.06
+        },
+        "nexus_ctg": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.392,
+          "l_dev_jsd_1e3": 0.031,
+          "a_dev_jsd_1e3": 0.225,
+          "speed_jsd_1e3": 0.713,
+          "collision_rate_agent_pct": 0.44,
+          "collision_rate_scene_pct": 26.02,
+          "offroad_rate_agent_pct": 0.92,
+          "offroad_rate_scene_permille": 9.97,
+          "kinematic_feasibility_agent_pct": 97.13,
+          "kinematic_feasibility_scene_pct": 81.72,
+          "valid_rate_scene_pct": 50.41
+        },
+        "nexus_dps": {
+          "type": "baseline",
+          "n_dist_jsd_1e3": 0.421,
+          "l_dev_jsd_1e3": 0.028,
+          "a_dev_jsd_1e3": 0.214,
+          "speed_jsd_1e3": 0.677,
+          "collision_rate_agent_pct": 0.51,
+          "collision_rate_scene_pct": 27.25,
+          "offroad_rate_agent_pct": 0.95,
+          "offroad_rate_scene_permille": 11.34,
+          "kinematic_feasibility_agent_pct": 97.56,
+          "kinematic_feasibility_scene_pct": 83.55,
+          "valid_rate_scene_pct": 47.19
+        },
+        "nexus_omega": {
+          "type": "proposed",
+          "n_dist_jsd_1e3": 0.203,
+          "l_dev_jsd_1e3": 0.025,
+          "a_dev_jsd_1e3": 0.081,
+          "speed_jsd_1e3": 0.433,
+          "collision_rate_agent_pct": 0.19,
+          "collision_rate_scene_pct": 17.36,
+          "offroad_rate_agent_pct": 0.91,
+          "offroad_rate_scene_permille": 10.39,
+          "kinematic_feasibility_agent_pct": 99.19,
+          "kinematic_feasibility_scene_pct": 91.91,
+          "valid_rate_scene_pct": 72.27
+        }
+      }
+    },
+    "appendix_toy_manifold_guidance": {
+      "description": "Appendix B controlled five-Gaussian toy experiment: compare unguided DDPM, objective-only re-anchoring, and KL-constrained OMEGA re-anchoring. The paper reports this qualitatively in Figure 3 rather than as a numeric table; these are reproduction acceptance targets for the gym.",
+      "weight": 0.01,
+      "primary_metric": "guidance_distance",
+      "metrics": {
+        "guidance_distance": {
+          "higher_is_better": false,
+          "coefficient": -1.0
+        },
+        "nearest_mode_distance": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
+        "mode_coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.6
+        },
+        "mode_entropy": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "mode_jsd": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "off_manifold_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.8
+        }
+      },
+      "results": {
+        "standard_ddpm": {
+          "type": "baseline",
+          "guidance_distance": 2.0,
+          "nearest_mode_distance": 0.2,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.95,
+          "mode_jsd": 0.02,
+          "off_manifold_rate": 0.1
+        },
+        "objective_no_kl": {
+          "type": "baseline",
+          "guidance_distance": 0.8,
+          "nearest_mode_distance": 1.0,
+          "mode_coverage": 0.4,
+          "mode_entropy": 0.4,
+          "mode_jsd": 0.3,
+          "off_manifold_rate": 0.7
+        },
+        "omega": {
+          "type": "proposed",
+          "guidance_distance": 1.4,
+          "nearest_mode_distance": 0.35,
+          "mode_coverage": 0.8,
+          "mode_entropy": 0.75,
+          "mode_jsd": 0.12,
+          "off_manifold_rate": 0.25
+        }
+      }
+    }
+  }
+}
