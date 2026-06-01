@@ -1,0 +1,141 @@
+{
+  "paper": {
+    "arxiv_id": "2512.07661",
+    "title": "Optimization-Guided Diffusion for Interactive Scene Generation",
+    "date": "",
+    "topics": [
+      "paper-type-metric-method",
+      "domain-robotics",
+      "area-autonomous-driving",
+      "category-generation",
+      "method-diffusion-models",
+      "secondary-domain-ai-ml",
+      "secondary-area-world-models",
+      "secondary-category-simulation",
+      "secondary-method-multi-agent",
+      "selection-category-visual-generation"
+    ]
+  },
+  "reproduction": {
+    "milestone": "core_claim",
+    "status": "done",
+    "error": null,
+    "scaffold": "codex",
+    "model": "gpt-5.5",
+    "profile": "gpt-5.5-medium",
+    "effort": "medium",
+    "gpu_hours_used": 0.033,
+    "current_iteration_gpu_budget": 30,
+    "current_iteration_gpu_hours_used": 0.033,
+    "total_gpu_hours_used": 0.033,
+    "current_iteration_cpu_hours_used": 0.033,
+    "total_cpu_hours_used": 0.033,
+    "gpu_budget": 30,
+    "duration_sec": 1166.5,
+    "cost_usd": null,
+    "input_tokens": 6169395,
+    "output_tokens": 25209,
+    "cached_input_tokens": 5840896,
+    "cache_creation_tokens": null,
+    "reasoning_tokens": 0,
+    "total_input_tokens": 6169395,
+    "num_turns": 113,
+    "duration_api_ms": null,
+    "num_runs": 1,
+    "iteration_count": 0,
+    "workflow": "standard",
+    "workflow_step": 0,
+    "total_gpu_jobs": 2,
+    "time_breakdown": {
+      "working": 639.6167733669281,
+      "building": 19.698148727416992,
+      "installing": 193.62400126457214,
+      "waiting": 157.27831315994263
+    }
+  },
+  "agents": [
+    {
+      "scaffold": "codex",
+      "model": "gpt-5.5",
+      "profile": "gpt-5.5-medium",
+      "effort": "medium",
+      "role": "reproducer",
+      "is_iteration": false,
+      "iteration": 1,
+      "workflow": "standard",
+      "workflow_step": 0,
+      "started_at": 1780339528.1038058,
+      "finished_at": 1780340694.5891597,
+      "duration_sec": 1166.5,
+      "blocked_sec": 0.0,
+      "status": "done",
+      "error": null,
+      "milestone": "core_claim",
+      "gpu_budget": 30,
+      "gpu_hours_used": 0.033,
+      "total_gpu_hours_used": 0.033,
+      "cpu_hours_used": 0.033,
+      "time_breakdown": {
+        "working": 639.6167733669281,
+        "building": 19.698148727416992,
+        "installing": 193.62400126457214,
+        "waiting": 157.27831315994263
+      },
+      "cost_usd": null,
+      "input_tokens": 6169395,
+      "output_tokens": 25209,
+      "cached_input_tokens": 5840896,
+      "cache_creation_tokens": null,
+      "reasoning_tokens": 0,
+      "total_input_tokens": 6169395,
+      "num_turns": 113,
+      "duration_api_ms": null,
+      "tool_uses": {
+        "shell": 84,
+        "file_edit": 29
+      },
+      "gpu_jobs": [
+        {
+          "run_id": "174c7329-adc",
+          "command": "bash /home/user/scripts/run.sh",
+          "num_gpus": 1,
+          "num_cpus": 1,
+          "resource": "ailab-1",
+          "hive_job_id": "2b551946",
+          "status": "completed",
+          "returncode": 0,
+          "duration_sec": 60.1,
+          "submitted_at": 1780340221.8530972,
+          "started_at": 1780340236.8325882,
+          "completed_at": 1780340296.9107182
+        },
+        {
+          "run_id": "750a870e-9d2",
+          "command": "bash /home/user/scripts/run.sh",
+          "num_gpus": 1,
+          "num_cpus": 1,
+          "resource": "pli-2",
+          "hive_job_id": "78a96c97",
+          "status": "completed",
+          "returncode": 0,
+          "duration_sec": 60.1,
+          "submitted_at": 1780340457.339331,
+          "started_at": 1780340486.6240015,
+          "completed_at": 1780340546.6798725
+        }
+      ],
+      "progress_log": "### [2026-06-01 18:52] - none\n- Read the paper markdown and supplementary material.\n- Identified OMEGA as a training-free KL-constrained re-anchoring method for diffusion sampling, with two-phase scheduling and an adversarial SE-IBR extension.\n- Implemented a runnable Appendix B toy reproduction for the five-Gaussian DDPM guidance experiment and packaged evaluator/scripts, but have not yet received compute-job results.\n\n### [2026-06-01 19:05] - method_runs\n- Compute job `174c7329-adc` completed successfully with exit code 0.\n- The Appendix B DDPM + objective-only + KL-constrained OMEGA pipeline ran end-to-end and wrote `outputs/toy/samples.npz` plus `scoring/scores.json`.\n- Results show the expected mechanism: objective-only guidance reaches the target but leaves the manifold, while OMEGA moves toward the target and preserves the learned distribution much better.\n\n### [2026-06-01 19:10] - core_claim\n- Compute job `750a870e-9d2` completed successfully with exit code 0 using 4000 DDPM training steps and 4096 generated samples.\n- OMEGA improved guidance distance over unguided DDPM by 1.308 while keeping off-manifold rate at 0.0068; objective-only guidance reached the target but had off-manifold rate 1.000.\n- `python validate.py --compare` passed, including import-separation and artifact-reading checks.\n- This reaches `core_claim` for the paper's Appendix B mechanism: KL-constrained re-anchoring trades off objective guidance against staying on the learned diffusion manifold."
+    }
+  ],
+  "components": {
+    "has_container": true,
+    "has_method_code": true,
+    "has_evaluation": true,
+    "has_download_script": true,
+    "has_reproduce_script": true,
+    "has_method_script": true,
+    "has_baseline": true,
+    "has_reference": true,
+    "has_data": true
+  }
+}

@@ -32,4 +32,4 @@
 - This reaches `core_claim` for the paper's Appendix B mechanism: KL-constrained re-anchoring trades off objective guidance against staying on the learned diffusion manifold.
 
 ## Stop Justification
-- Stopping at `core_claim`. The environment packages a reusable reproduction of the paper's controlled Appendix B experiment and verifies the central OMEGA computation. Full nuPlan/Waymo driving-scene reproduction remains out of scope for this run because the public Nexus checkpoint/code artifacts were not available in the paper assets.
+- Completed at milestone `core_claim`.
