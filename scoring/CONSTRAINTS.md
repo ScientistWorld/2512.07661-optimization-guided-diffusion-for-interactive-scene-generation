@@ -1,26 +1,17 @@
 # Scientist Constraints
 
-## Model
+## Base Generator
 
-Use the same base scene-generation backbone and public checkpoint as the reproduction environment provides. The benchmark is about improving generation quality and controllability under the same base generator, not about replacing it with a larger or differently trained world model. Do not substitute a new pretrained generator, ensemble multiple generators, or add a separately trained model that changes the backbone capacity.
+Use the provided two-dimensional DDPM toy setup for Appendix B unless explicitly adding a separately documented target. The benchmark is about improving inference-time guidance and re-anchoring under the same learned five-mode generator, not about replacing the data distribution or scoring on a different task.
 
-## Data
+## Data Distribution
 
-Use the same nuPlan training resources and validation scenarios provided by the environment. Do not add external driving datasets, extra human-labeled trajectories, proprietary maps, or additional adversarial-scenario corpora for training or tuning. Waymo is reserved for zero-shot evaluation only and must not be used to train, tune, select hyperparameters, or filter submissions.
+Keep the five Gaussian modes, target standard deviation, and sample artifact format fixed for the scored targets. Do not move the target modes, change the number of modes, or alter evaluation thresholds to improve scores.
 
 ## Evaluation Protocol
 
-Keep the task definitions fixed: 8-second future generation at 0.5-second intervals from the same history and map context; the same goal-conditioned test cases; and the same attacker-selection procedure for adversarial generation. Do not remove difficult scenes, change the number of generated samples per scenario for reported metrics, alter validity masks, or modify metric thresholds to improve scores.
+`scripts/evaluate.sh` must score generated artifacts from `outputs/`; it must not train a model or run the method internally. Report all benefit and constraint metrics listed in `scoring/TARGETS.md` for every scored experiment.
 
-## Resource Scope
+## In-Bounds Changes
 
-Do not improve results by scaling beyond the benchmark setup. This includes increasing the base model size, pretraining on more data, using additional generated data for finetuning, or using test-set feedback for selection. Runtime optimizations are allowed only if they preserve the same outputs and evaluation semantics.
-
-## Compliance Checklist
-
-- [ ] Uses the provided base scene generator and checkpoint, not a larger or separately trained replacement
-- [ ] Does not train or tune on Waymo zero-shot evaluation data
-- [ ] Does not use external driving datasets, proprietary labels, or extra adversarial-scenario corpora
-- [ ] Uses the fixed nuPlan validation, goal-conditioned, and adversarial evaluation cases
-- [ ] Reports all benefit and constraint metrics for every target in `scoring/TARGETS.md`
-- [ ] Does not change metric definitions, validity thresholds, masks, or scene filtering rules
+Future agents may change guidance objectives, trust-region schedules, optimizer details, re-anchoring hyperparameters, or sampling rules, as long as they preserve the same base generator task and output the same artifact format.

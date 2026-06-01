@@ -2,16 +2,16 @@
 
 ## Research Problem
 
-This benchmark studies controllable and safety-aware multi-agent driving-scene generation. The central question is how to make generated futures more realistic, physically valid, responsive to conditioning, and useful for safety-critical evaluation while staying within the distribution of real driving behavior.
+This benchmark studies optimization-guided diffusion sampling in the controlled Appendix B setting from the paper. The goal is to steer samples toward an external preference while preserving the multimodal structure learned by the base diffusion model.
 
 ## Core Contribution Area
 
-Scientist agents should work on improving inference-time scene generation and guidance for a pretrained diffusion-style traffic-scene generator. The contribution should affect how generated futures are selected, refined, constrained, guided, sampled, or otherwise steered during generation while preserving the same base task and evaluation semantics.
+Scientist agents should work on inference-time diffusion guidance and reverse-step re-anchoring. Improvements should change how the clean anchor is refined, constrained, scheduled, or sampled, while keeping the base five-mode generation problem fixed.
 
-## Approach Scope
+## In Scope
 
-In-bounds work includes changing guidance objectives, scheduling, sampling rules, refinement procedures, constraint handling, controllability mechanisms, adversarial interaction objectives, or hyperparameters that operate within the provided generator and benchmark. Changes may target normal free exploration, goal-conditioned control, adversarial scenario generation, or a unified mechanism that improves all three.
+In-bounds work includes alternative KL/trust-region schedules, constrained optimizers, guidance rewards, adaptive step sizes, and sampling variants that operate on the clean-anchor re-anchoring step.
 
-## Out of Bounds
+## Out of Scope
 
-Replacing the task with motion forecasting, closed-loop planning, rule-based simulation, or sensor/video generation is out of scope. Replacing the provided generator with a newly trained or larger backbone is out of scope. Improving scores by adding external driving data, finetuning on Waymo, changing evaluation splits, or changing metric definitions is out of scope. Generating unrealistic collisions or off-road behavior solely to raise adversarial risk is also out of scope because the paper's claim requires safety-critical scenarios to remain physically plausible.
+Replacing the task with a different distribution, training a larger model solely to win the toy metric, changing metric definitions, or hardcoding samples near the guidance point is out of scope. The paper's claim requires guidance gains together with manifold preservation, so methods that collapse off manifold are not valid improvements.

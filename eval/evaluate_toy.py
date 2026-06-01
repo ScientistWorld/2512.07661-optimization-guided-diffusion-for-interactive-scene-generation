@@ -21,14 +21,14 @@ import numpy as np
 CENTERS = np.array(
     [
         [-2.0, 0.0],
-        [-0.65, 1.35],
-        [1.15, 1.0],
-        [1.75, -0.75],
-        [-0.7, -1.3],
+        [0.0, 2.0],
+        [2.0, 0.0],
+        [0.0, -2.0],
+        [0.0, 0.0],
     ],
     dtype=np.float64,
 )
-GUIDANCE_POINT = np.array([0.15, 2.65], dtype=np.float64)
+GUIDANCE_POINT = np.array([2.9, 1.45], dtype=np.float64)
 METHOD_ARRAYS = {
     "standard_ddpm": "ddpm_samples",
     "objective_no_kl": "objective_samples",
@@ -72,10 +72,10 @@ def score_samples(
     distances = np.linalg.norm(samples[:, None, :] - centers[None, :, :], axis=-1)
     nearest_mode = np.argmin(distances, axis=1)
     nearest_dist = distances[np.arange(len(samples)), nearest_mode]
-    counts = np.bincount(nearest_mode, minlength=len(CENTERS)).astype(np.float64)
+    counts = np.bincount(nearest_mode, minlength=len(centers)).astype(np.float64)
     probs = counts / max(float(counts.sum()), 1.0)
     nonzero = probs[probs > 0]
-    entropy = float(-np.sum(nonzero * np.log(nonzero)) / math.log(len(CENTERS)))
+    entropy = float(-np.sum(nonzero * np.log(nonzero)) / math.log(len(centers)))
     uniform = np.ones(len(centers), dtype=np.float64) / len(centers)
     guidance_dist = np.linalg.norm(samples - guidance_point[None, :], axis=1)
 

@@ -10,6 +10,7 @@
 - Compute job `750a870e-9d2` completed a stronger toy reproduction with 4000 DDPM training steps and 4096 samples; `python validate.py --compare` passed.
 - Current milestone: `core_claim` for the Appendix B OMEGA mechanism.
 - Added a second mirrored low-density guidance target for an additional Appendix B-style check; the next job will regenerate both toy experiments and evaluate them into one `scores.json`.
+- Continuation audit confirmed the method implements Appendix B's actual DDPM clean-anchor prediction and KL-constrained OMEGA re-anchoring, not a surrogate. The audit also fixed scoring docs so `TARGETS.md` only lists runnable/scored toy targets, and corrected evaluator fallback constants to match the method's five-mode toy setup.
 
 ## Results
 
@@ -33,7 +34,7 @@
 ## Issues
 
 - The paper/project assets available in the workspace do not include the Nexus checkpoint or OMEGA source code needed for the full driving benchmark.
-- The login environment lacks `numpy` and `torch`, so only syntax checks and validator checks were run locally.
+- The login environment lacks `numpy` and `torch`, so standalone evaluation and training must run in the compute container; syntax checks and validator checks pass locally.
 
 ## Deviations from Paper
 
