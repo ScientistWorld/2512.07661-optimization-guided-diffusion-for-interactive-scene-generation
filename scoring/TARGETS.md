@@ -39,3 +39,11 @@ The chosen guidance or refinement strategy should improve over alternative guida
 - **Benefit metrics**: angular-deviation JSD and speed JSD (lower is better)
 - **Constraint metrics**: collision_rate_scene_pct and offroad_rate_scene_permille (lower is better), kinematic_feasibility_scene_pct (higher is better)
 - **How to run**: compare methods under the nuPlan free-exploration guidance-comparison protocol.
+
+## Toy: appendix_toy_manifold_guidance
+
+The Appendix B toy target checks whether guidance can move samples toward a low-density preference while preserving a learned multimodal manifold.
+- **Primary metric**: guidance_distance (lower is better)
+- **Benefit metrics**: guidance_distance
+- **Constraint metrics**: nearest_mode_distance, mode_jsd, and off_manifold_rate (lower is better), mode_coverage and mode_entropy (higher is better)
+- **How to run**: run `scripts/reproduce.sh`, which evaluates the original and mirrored toy guidance targets.

@@ -31,4 +31,6 @@ ARTIFACT_DIR="${1:-outputs/toy}"
 python eval/evaluate_toy.py \
   --artifact-dir "$ARTIFACT_DIR" \
   --scores scoring/scores.json \
-  --summary scoring/summary_toy.json
+  --summary scoring/summary_toy.json \
+  --experiment-name "${OMEGA_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
+  ${OMEGA_EVAL_APPEND:+--append}

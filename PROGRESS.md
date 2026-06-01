@@ -9,6 +9,7 @@
 - Compute job `174c7329-adc` ran the reproduction end-to-end and `python validate.py --compare` passed.
 - Compute job `750a870e-9d2` completed a stronger toy reproduction with 4000 DDPM training steps and 4096 samples; `python validate.py --compare` passed.
 - Current milestone: `core_claim` for the Appendix B OMEGA mechanism.
+- Added a second mirrored low-density guidance target for an additional Appendix B-style check; the next job will regenerate both toy experiments and evaluate them into one `scores.json`.
 
 ## Results
 
@@ -25,6 +26,7 @@
 
 ## Remaining
 
+- Run the mirrored toy guidance job and, if it confirms the same ordering, advance to `core_claim_plus`.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 

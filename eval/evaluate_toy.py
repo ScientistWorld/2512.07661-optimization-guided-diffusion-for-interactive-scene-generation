@@ -94,6 +94,8 @@ def main() -> None:
     parser.add_argument("--artifact-dir", default="outputs/toy")
     parser.add_argument("--scores", default="scoring/scores.json")
     parser.add_argument("--summary", default="scoring/summary_toy.json")
+    parser.add_argument("--experiment-name", default="appendix_toy_manifold_guidance")
+    parser.add_argument("--append", action="store_true")
     args = parser.parse_args()
 
     artifact_dir = Path(args.artifact_dir)
@@ -137,15 +139,13 @@ def main() -> None:
         ),
     }
 
-    scores = {
-        "experiments": {
-            "appendix_toy_manifold_guidance": {
-                "results": results,
-            }
-        }
-    }
-    Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")
+    scores = {"experiments": {}}
+    scores_path = Path(args.scores)
+    if args.append and scores_path.exists():
+        scores = json.loads(scores_path.read_text())
+    scores.setdefault("experiments", {})[args.experiment_name] = {"results": results}
+    scores_path.parent.mkdir(parents=True, exist_ok=True)
+    scores_path.write_text(json.dumps(scores, indent=2) + "\n")
     Path(args.summary).write_text(
         json.dumps({"artifact_dir": str(artifact_dir), "claim_checks": claim_checks, **scores}, indent=2)
         + "\n"

@@ -19,6 +19,7 @@ python -m method.omega_toy \
   --device "${OMEGA_DEVICE:-cuda}" \
   --train-steps "${OMEGA_TRAIN_STEPS:-4000}" \
   --samples "${OMEGA_SAMPLES:-2048}" \
-  --diffusion-steps "${OMEGA_DIFFUSION_STEPS:-100}"
+  --diffusion-steps "${OMEGA_DIFFUSION_STEPS:-100}" \
+  "$@"
 
 bash scripts/evaluate.sh "$OUT_DIR"
