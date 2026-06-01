@@ -12,6 +12,12 @@ cd /home/user
 
 OUT_DIR="${1:-outputs/toy}"
 CKPT="${2:-checkpoints/toy_ddpm.pt}"
+if [ "$#" -ge 1 ]; then
+  shift
+fi
+if [ "$#" -ge 1 ]; then
+  shift
+fi
 
 python -m method.omega_toy \
   --output-dir "$OUT_DIR" \

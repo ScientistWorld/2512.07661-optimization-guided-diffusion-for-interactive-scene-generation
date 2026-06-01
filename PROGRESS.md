@@ -35,6 +35,7 @@
 
 - The paper/project assets available in the workspace do not include the Nexus checkpoint or OMEGA source code needed for the full driving benchmark.
 - The login environment lacks `numpy` and `torch`, so standalone evaluation and training must run in the compute container; syntax checks and validator checks pass locally.
+- Job `d2205063-f44` failed before training because `scripts/method.sh` forwarded its positional output/checkpoint arguments into `omega_toy.py` after adding support for extra method options. Fixed by shifting positional arguments before forwarding remaining options.
 
 ## Deviations from Paper
 
