@@ -6,15 +6,20 @@
 - A small DDPM + OMEGA re-anchoring implementation exists in `method/omega_toy.py`.
 - Evaluation code in `eval/evaluate_toy.py` reads method artifacts and writes `scoring/scores.json`.
 - Static validation passes with `python validate.py --reference-only`.
+- Compute job `174c7329-adc` ran the reproduction end-to-end and `python validate.py --compare` passed.
 
 ## Results
 
-- No compute-job results yet. The first submitted job will run the Appendix B toy reproduction and compare generated artifacts against the toy scoring target.
+- Job `174c7329-adc` results on the Appendix B toy experiment:
+  - Unguided DDPM: guidance distance 3.391, nearest-mode distance 0.214, mode coverage 1.000, mode entropy 0.988, off-manifold rate 0.0068.
+  - Objective-only guidance: guidance distance 0.031, nearest-mode distance 1.676, mode coverage 0.200, mode entropy 0.000, off-manifold rate 1.000.
+  - OMEGA: guidance distance 2.443, nearest-mode distance 0.252, mode coverage 0.600, mode entropy 0.780, off-manifold rate 0.0078.
+  - Interpretation: OMEGA moves samples toward the guidance point while preserving the learned manifold far better than unconstrained objective guidance.
 
 ## Remaining
 
-- Run the toy reproduction in the compute container and inspect `scoring/scores.json`.
-- If the toy result supports the Appendix B claim, update milestone to `method_runs` or higher as appropriate.
+- Run a larger toy reproduction with more DDPM training steps and samples to reduce sampling noise and strengthen the claim.
+- Decide whether the Appendix B mechanism reproduction is sufficient for `core_claim`; full driving-scene results remain blocked by missing Nexus artifacts.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/code availability.
 
 ## Issues

@@ -114,6 +114,29 @@ def main() -> None:
             samples = _load_samples(artifact_dir / f"{method_name}_samples.npz")
         results[method_name] = score_samples(samples, centers, guidance_point)
 
+    standard = results["standard_ddpm"]
+    unconstrained = results["objective_no_kl"]
+    omega = results["omega"]
+    claim_checks = {
+        "omega_moves_toward_guidance_vs_standard": bool(
+            omega["guidance_distance"] < standard["guidance_distance"]
+        ),
+        "objective_only_moves_toward_guidance": bool(
+            unconstrained["guidance_distance"] < standard["guidance_distance"]
+        ),
+        "omega_preserves_manifold_vs_objective_only": bool(
+            omega["off_manifold_rate"] < unconstrained["off_manifold_rate"]
+            and omega["nearest_mode_distance"] < unconstrained["nearest_mode_distance"]
+            and omega["mode_entropy"] > unconstrained["mode_entropy"]
+        ),
+        "omega_guidance_distance_gain": float(
+            standard["guidance_distance"] - omega["guidance_distance"]
+        ),
+        "omega_off_manifold_reduction_vs_objective_only": float(
+            unconstrained["off_manifold_rate"] - omega["off_manifold_rate"]
+        ),
+    }
+
     scores = {
         "experiments": {
             "appendix_toy_manifold_guidance": {
@@ -123,9 +146,13 @@ def main() -> None:
     }
     Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
     Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")
-    Path(args.summary).write_text(json.dumps({"artifact_dir": str(artifact_dir), **scores}, indent=2) + "\n")
+    Path(args.summary).write_text(
+        json.dumps({"artifact_dir": str(artifact_dir), "claim_checks": claim_checks, **scores}, indent=2)
+        + "\n"
+    )
 
     print(json.dumps(scores, indent=2))
+    print(json.dumps({"claim_checks": claim_checks}, indent=2))
 
 
 if __name__ == "__main__":

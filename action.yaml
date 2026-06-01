@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "Smoke-test the Appendix B toy OMEGA reproduction in the compute container: install dependencies, train a small DDPM, generate standard/objective-only/OMEGA samples, evaluate artifacts, and validate scores."
+milestone: method_runs
+notes: "Stronger Appendix B toy OMEGA run after successful smoke test: 4000 DDPM training steps, 4096 samples, evaluate claim checks and validate scores."
