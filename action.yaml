@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
-milestone: core_claim
-notes: ""
+test: true
+milestone: core_claim_plus
+notes: "Run the existing Appendix B toy reproduction plus the new synthetic multi-agent driving OMEGA experiment in the compute container; expect scores.json to include all three targets and validate.py --compare to pass."

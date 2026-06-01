@@ -1,0 +1,106 @@
+{
+  "artifact_dir": "outputs/synthetic_driving",
+  "claim_checks": {
+    "omega_improves_goal_distance": true,
+    "omega_improves_valid_rate": false,
+    "omega_reduces_collision_or_offroad": true,
+    "goal_distance_gain": 7.374823594154886,
+    "valid_rate_gain_pct": 0.0
+  },
+  "full_results": {
+    "nexus": {
+      "goal_distance": 22.46140706521745,
+      "goal_success_pct": 6.0546875,
+      "collision_rate_scene_pct": 90.33203125,
+      "offroad_rate_scene_pct": 80.37109375,
+      "kinematic_feasibility_scene_pct": 0.0,
+      "valid_rate_scene_pct": 0.0,
+      "mean_kinematic_residual": 7.829966881475765,
+      "mean_abs_jerk": 25.608887636886813
+    },
+    "nexus_omega": {
+      "goal_distance": 15.086583471062564,
+      "goal_success_pct": 11.81640625,
+      "collision_rate_scene_pct": 91.9921875,
+      "offroad_rate_scene_pct": 76.46484375,
+      "kinematic_feasibility_scene_pct": 0.0,
+      "valid_rate_scene_pct": 0.0,
+      "mean_kinematic_residual": 6.126977916076525,
+      "mean_abs_jerk": 23.036313107778625
+    }
+  },
+  "experiments": {
+    "appendix_toy_manifold_guidance": {
+      "results": {
+        "standard_ddpm": {
+          "guidance_distance": 3.554353657676315,
+          "nearest_mode_distance": 0.21867075272594028,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9988818687737645,
+          "mode_jsd": 0.0004483514550501621,
+          "off_manifold_rate": 0.003173828125
+        },
+        "objective_no_kl": {
+          "guidance_distance": 0.029348022515689128,
+          "nearest_mode_distance": 1.6778568851949087,
+          "mode_coverage": 0.2,
+          "mode_entropy": -0.0,
+          "mode_jsd": 0.4228104552401625,
+          "off_manifold_rate": 1.0
+        },
+        "omega": {
+          "guidance_distance": 2.246437479673305,
+          "nearest_mode_distance": 0.26508456528677504,
+          "mode_coverage": 0.6,
+          "mode_entropy": 0.7137070069511596,
+          "mode_jsd": 0.11704787561301952,
+          "off_manifold_rate": 0.0068359375
+        }
+      }
+    },
+    "appendix_toy_manifold_guidance_left": {
+      "results": {
+        "standard_ddpm": {
+          "guidance_distance": 3.4576779456149067,
+          "nearest_mode_distance": 0.21867075272594028,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9988818687737645,
+          "mode_jsd": 0.0004483514550501621,
+          "off_manifold_rate": 0.003173828125
+        },
+        "objective_no_kl": {
+          "guidance_distance": 0.024905399938085764,
+          "nearest_mode_distance": 1.682511967122696,
+          "mode_coverage": 0.2,
+          "mode_entropy": -0.0,
+          "mode_jsd": 0.4228104552401625,
+          "off_manifold_rate": 1.0
+        },
+        "omega": {
+          "guidance_distance": 2.1736853377438656,
+          "nearest_mode_distance": 0.3031597363093151,
+          "mode_coverage": 0.6,
+          "mode_entropy": 0.7069466535202594,
+          "mode_jsd": 0.11932510692836285,
+          "off_manifold_rate": 0.00537109375
+        }
+      }
+    },
+    "goal_conditioned_controllability": {
+      "results": {
+        "nexus": {
+          "collision_rate_scene_pct": 90.33203125,
+          "offroad_rate_scene_pct": 80.37109375,
+          "kinematic_feasibility_scene_pct": 0.0,
+          "valid_rate_scene_pct": 0.0
+        },
+        "nexus_omega": {
+          "collision_rate_scene_pct": 91.9921875,
+          "offroad_rate_scene_pct": 76.46484375,
+          "kinematic_feasibility_scene_pct": 0.0,
+          "valid_rate_scene_pct": 0.0
+        }
+      }
+    }
+  }
+}
