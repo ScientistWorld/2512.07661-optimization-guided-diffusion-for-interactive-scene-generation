@@ -11,6 +11,7 @@
 - Current milestone: `core_claim` for the Appendix B OMEGA mechanism.
 - Added a second mirrored low-density guidance target for an additional Appendix B-style check; the next job will regenerate both toy experiments and evaluate them into one `scores.json`.
 - Continuation audit confirmed the method implements Appendix B's actual DDPM clean-anchor prediction and KL-constrained OMEGA re-anchoring, not a surrogate. The audit also fixed scoring docs so `TARGETS.md` only lists runnable/scored toy targets, and corrected evaluator fallback constants to match the method's five-mode toy setup.
+- Compute job `a15a2e4f-912` completed the original and mirrored toy guidance experiments, and `python validate.py --compare` passed. Current milestone: `core_claim_plus`.
 
 ## Results
 
@@ -24,10 +25,14 @@
   - Objective-only guidance: guidance distance 0.029, nearest-mode distance 1.678, mode coverage 0.200, mode entropy 0.000, mode JSD 0.423, off-manifold rate 1.000.
   - OMEGA: guidance distance 2.246, nearest-mode distance 0.265, mode coverage 0.600, mode entropy 0.714, mode JSD 0.117, off-manifold rate 0.0068.
   - Claim checks: OMEGA moves closer to the guidance point than unguided DDPM, objective-only guidance moves closest but collapses off manifold, and OMEGA reduces objective-only off-manifold rate by 0.993.
+- Job `a15a2e4f-912` mirrored guidance result:
+  - Unguided DDPM: guidance distance 3.458, nearest-mode distance 0.219, mode coverage 1.000, mode entropy 0.999, off-manifold rate 0.0032.
+  - Objective-only guidance: guidance distance 0.025, nearest-mode distance 1.683, mode coverage 0.200, mode entropy 0.000, off-manifold rate 1.000.
+  - OMEGA: guidance distance 2.174, nearest-mode distance 0.303, mode coverage 0.600, mode entropy 0.707, mode JSD 0.119, off-manifold rate 0.0054.
+  - Interpretation: the core OMEGA ordering holds on a second low-density guidance target.
 
 ## Remaining
 
-- Run the mirrored toy guidance job and, if it confirms the same ordering, advance to `core_claim_plus`.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 

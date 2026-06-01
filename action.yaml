@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
+action: done
 gpus: 1
 test: false
-milestone: core_claim
-notes: "Run the Appendix B toy OMEGA reproduction on the original and mirrored low-density guidance targets to check whether the core KL-constrained re-anchoring claim generalizes beyond one setting."
+milestone: core_claim_plus
+notes: "Reproduced the Appendix B OMEGA toy claim on the original and mirrored guidance settings; validate.py --compare passes. Full driving-scene reproduction remains blocked by unavailable public Nexus/OMEGA driving assets."
