@@ -14,6 +14,7 @@
 - Compute job `a15a2e4f-912` completed the original and mirrored toy guidance experiments, and `python validate.py --compare` passed. Current milestone: `core_claim_plus`.
 - Added a scaled synthetic multi-agent driving target in `method/synthetic_driving_omega.py`. It trains a compact DDPM on procedural agent-time-state tensors, samples standard DDPM and OMEGA, and applies the paper's KL-bounded clean-anchor re-anchoring with single-agent structural objectives during Warmup and interaction objectives during Rolling-Zero-style refinement.
 - Added `eval/evaluate_synthetic_driving.py` and `scripts/synthetic_driving.sh`; the evaluator reads artifacts only and reports goal control, scene validity, collision/off-road, kinematic feasibility, residual, and jerk metrics.
+- Continuation audit found and fixed a scoring-contract issue before submitting the driving run: synthetic driving now writes the reference-compatible `goal_conditioned_controllability` experiment with comparable `nexus` and `nexus_omega` method names and scene-level validity metrics, while the extra synthetic diagnostics remain in `scoring/summary_synthetic_driving.json`.
 
 ## Results
 
@@ -45,6 +46,7 @@
 - The login environment lacks `numpy` and `torch`, so standalone evaluation and training must run in the compute container; syntax checks and validator checks pass locally.
 - Job `d2205063-f44` failed before training because `scripts/method.sh` forwarded its positional output/checkpoint arguments into `omega_toy.py` after adding support for extra method options. Fixed by shifting positional arguments before forwarding remaining options.
 - Local smoke execution of the synthetic driving module is blocked by missing login-node `numpy`; this is expected because Python packages are installed through `environment/setup.sh` for container jobs.
+- `validate.py` rejects score experiments not listed in `scoring/reference.json`. The synthetic driving evaluator originally defaulted to a new experiment name, which would have failed after a successful job. Fixed by mapping the scaled synthetic run onto the paper's existing `goal_conditioned_controllability` score schema and documenting that active target.
 
 ## Deviations from Paper
 

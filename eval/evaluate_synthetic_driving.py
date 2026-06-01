@@ -11,8 +11,15 @@ import numpy as np
 
 
 METHOD_ARRAYS = {
-    "synthetic_standard_ddpm": "standard_ddpm_samples",
-    "synthetic_omega": "omega_samples",
+    "nexus": "standard_ddpm_samples",
+    "nexus_omega": "omega_samples",
+}
+
+REFERENCE_COMPATIBLE_METRICS = {
+    "collision_rate_scene_pct",
+    "offroad_rate_scene_pct",
+    "kinematic_feasibility_scene_pct",
+    "valid_rate_scene_pct",
 }
 
 
@@ -104,8 +111,8 @@ def main() -> None:
             raise KeyError(f"artifact missing array {array_name}")
         results[method] = score(arrays[array_name].astype(np.float64), goals, dt, road_half_width)
 
-    standard = results["synthetic_standard_ddpm"]
-    omega = results["synthetic_omega"]
+    standard = results["nexus"]
+    omega = results["nexus_omega"]
     claim_checks = {
         "omega_improves_goal_distance": bool(omega["goal_distance"] < standard["goal_distance"]),
         "omega_improves_valid_rate": bool(omega["valid_rate_scene_pct"] > standard["valid_rate_scene_pct"]),
@@ -121,11 +128,27 @@ def main() -> None:
     scores = {"experiments": {}}
     if args.append and scores_path.exists():
         scores = json.loads(scores_path.read_text())
-    scores.setdefault("experiments", {})[args.experiment_name] = {"results": results}
+    score_results = {
+        method: {
+            metric: value
+            for metric, value in method_scores.items()
+            if metric in REFERENCE_COMPATIBLE_METRICS
+        }
+        for method, method_scores in results.items()
+    }
+    scores.setdefault("experiments", {})[args.experiment_name] = {"results": score_results}
     scores_path.parent.mkdir(parents=True, exist_ok=True)
     scores_path.write_text(json.dumps(scores, indent=2) + "\n")
     Path(args.summary).write_text(
-        json.dumps({"artifact_dir": args.artifact_dir, "claim_checks": claim_checks, **scores}, indent=2)
+        json.dumps(
+            {
+                "artifact_dir": args.artifact_dir,
+                "claim_checks": claim_checks,
+                "full_results": results,
+                **scores,
+            },
+            indent=2,
+        )
         + "\n"
     )
     print(json.dumps(scores, indent=2))

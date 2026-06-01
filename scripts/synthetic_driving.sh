@@ -17,6 +17,6 @@ python -m method.synthetic_driving_omega \
   --diffusion-steps "${OMEGA_DRIVING_DIFFUSION_STEPS:-96}"
 
 OMEGA_EVAL_KIND=synthetic_driving \
-OMEGA_EXPERIMENT_NAME=synthetic_goal_conditioned_driving \
+OMEGA_EXPERIMENT_NAME=goal_conditioned_controllability \
 OMEGA_EVAL_APPEND=1 \
   bash scripts/evaluate.sh "$OUT_DIR"

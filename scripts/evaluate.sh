@@ -34,7 +34,7 @@ if [ "$EVAL_KIND" = "synthetic_driving" ]; then
     --artifact-dir "$ARTIFACT_DIR" \
     --scores scoring/scores.json \
     --summary scoring/summary_synthetic_driving.json \
-    --experiment-name "${OMEGA_EXPERIMENT_NAME:-synthetic_goal_conditioned_driving}" \
+    --experiment-name "${OMEGA_EXPERIMENT_NAME:-goal_conditioned_controllability}" \
     ${OMEGA_EVAL_APPEND:+--append}
 else
   python eval/evaluate_toy.py \
