@@ -7,6 +7,8 @@
 - Evaluation code in `eval/evaluate_toy.py` reads method artifacts and writes `scoring/scores.json`.
 - Static validation passes with `python validate.py --reference-only`.
 - Compute job `174c7329-adc` ran the reproduction end-to-end and `python validate.py --compare` passed.
+- Compute job `750a870e-9d2` completed a stronger toy reproduction with 4000 DDPM training steps and 4096 samples; `python validate.py --compare` passed.
+- Current milestone: `core_claim` for the Appendix B OMEGA mechanism.
 
 ## Results
 
@@ -15,12 +17,16 @@
   - Objective-only guidance: guidance distance 0.031, nearest-mode distance 1.676, mode coverage 0.200, mode entropy 0.000, off-manifold rate 1.000.
   - OMEGA: guidance distance 2.443, nearest-mode distance 0.252, mode coverage 0.600, mode entropy 0.780, off-manifold rate 0.0078.
   - Interpretation: OMEGA moves samples toward the guidance point while preserving the learned manifold far better than unconstrained objective guidance.
+- Job `750a870e-9d2` results on the stronger Appendix B toy run:
+  - Unguided DDPM: guidance distance 3.554, nearest-mode distance 0.219, mode coverage 1.000, mode entropy 0.999, mode JSD 0.0004, off-manifold rate 0.0032.
+  - Objective-only guidance: guidance distance 0.029, nearest-mode distance 1.678, mode coverage 0.200, mode entropy 0.000, mode JSD 0.423, off-manifold rate 1.000.
+  - OMEGA: guidance distance 2.246, nearest-mode distance 0.265, mode coverage 0.600, mode entropy 0.714, mode JSD 0.117, off-manifold rate 0.0068.
+  - Claim checks: OMEGA moves closer to the guidance point than unguided DDPM, objective-only guidance moves closest but collapses off manifold, and OMEGA reduces objective-only off-manifold rate by 0.993.
 
 ## Remaining
 
-- Run a larger toy reproduction with more DDPM training steps and samples to reduce sampling noise and strengthen the claim.
-- Decide whether the Appendix B mechanism reproduction is sufficient for `core_claim`; full driving-scene results remain blocked by missing Nexus artifacts.
-- Full nuPlan/Waymo reproduction remains dependent on public Nexus model/code availability.
+- Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
+- Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 
 ## Issues
 

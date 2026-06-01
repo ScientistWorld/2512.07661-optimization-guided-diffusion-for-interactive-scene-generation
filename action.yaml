@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: true
-milestone: method_runs
-notes: "Stronger Appendix B toy OMEGA run after successful smoke test: 4000 DDPM training steps, 4096 samples, evaluate claim checks and validate scores."
+action: done
+milestone: core_claim
+notes: "Reproduced the Appendix B core OMEGA mechanism: unguided DDPM, objective-only guidance, and KL-constrained re-anchoring run end-to-end; OMEGA moves toward guidance while preserving the learned manifold far better than unconstrained guidance. Full Nexus driving benchmark remains unavailable without public Nexus artifacts."
