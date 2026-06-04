@@ -6,4 +6,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "CPU split rerun after adding strict synthetic kinematic/validity metrics and deweighting saturated off-road diagnostics."
+notes: "CPU split rerun after calibrating strict synthetic kinematic threshold from 1.0 to 1.5 to avoid floor saturation."

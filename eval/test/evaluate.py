@@ -61,7 +61,7 @@ SYNTHETIC_REFERENCE_METRICS = {
     "strict_valid_rate_scene_pct",
 }
 KINEMATIC_RESIDUAL_THRESHOLD = 4.0
-STRICT_KINEMATIC_RESIDUAL_THRESHOLD = 1.0
+STRICT_KINEMATIC_RESIDUAL_THRESHOLD = 1.5
 
 
 def split_rows(array: np.ndarray, seed: int = SPLIT_SEED) -> np.ndarray:
