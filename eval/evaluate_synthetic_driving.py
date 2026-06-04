@@ -16,6 +16,8 @@ METHOD_ARRAYS = {
 }
 
 REFERENCE_COMPATIBLE_METRICS = {
+    "goal_distance",
+    "goal_success_pct",
     "collision_rate_scene_pct",
     "offroad_rate_scene_pct",
     "kinematic_feasibility_scene_pct",

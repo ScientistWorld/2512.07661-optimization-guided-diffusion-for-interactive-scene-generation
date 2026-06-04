@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: done
-gpus: 0
-test: false
+action: submit
+gpus: 1
+test: true
 milestone: core_claim_plus
-notes: "Packaging audit complete: no external downloads required; download.sh is self-contained and tracked code has no shared/ artifact paths."
+notes: "Rerun patched scaled synthetic driving OMEGA: freeze conditioned history during KL re-anchoring, gentler guidance, stronger goal term, and evaluate train/test splits."

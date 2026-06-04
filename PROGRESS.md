@@ -44,8 +44,8 @@
 
 ## Remaining
 
-- Run the new synthetic driving job in the compute container, inspect whether OMEGA improves goal-conditioned validity over the standard DDPM baseline, and document the resulting scores.
-- Rerun the scaled-down synthetic driving target after reducing the generated scene dimension to two agents and eight frames, switching to reference-terminal feasible goals, and increasing structural guidance strength.
+- Run the patched synthetic driving job in the compute container, inspect whether OMEGA improves goal-conditioned control without violating validity constraints, and document the resulting scores.
+- If the patched synthetic target still fails, keep the milestone at `core_claim_plus` and treat the driving run as an honest failed expansion rather than promoting it.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 
@@ -58,6 +58,7 @@
 - `validate.py` rejects score experiments not listed in `scoring/reference.json`. The synthetic driving evaluator originally defaulted to a new experiment name, which would have failed after a successful job. Fixed by mapping the scaled synthetic run onto the paper's existing `goal_conditioned_controllability` score schema and documenting that active target.
 - The first synthetic driving target used opposite-lane goals even though the procedural training distribution has lane-following trajectories only. This made the controllability request conflict with the learned prior. Fixed by generating feasible same-lane goals and adding observed-history inpainting, which better matches the paper's conditional scene-generation setup.
 - The second synthetic driving run still had zero scene validity. It did show the expected direction for goal distance and kinematic feasibility, but off-road failure dominated. The current fix reduces scene dimensionality and makes the target goal an actual feasible reference terminal state so the scaled DDPM can learn the distribution within the available GPU budget.
+- A later scaled driving artifact reached high validity for both methods, but the base DDPM still beat OMEGA on goal distance and validity. This does not support a higher milestone. The current patch freezes conditioned history inside the KL-bounded anchor optimization, uses gentler trust-region guidance with stronger goal weighting, exposes guidance knobs in `scripts/synthetic_driving.sh`, and includes goal metrics in the official synthetic score entry.
 
 ## Deviations from Paper
 

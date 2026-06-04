@@ -13,6 +13,9 @@ set -e
 
 cd /home/user
 
-bash scripts/evaluate_train.sh /home/user/checkpoints
-bash scripts/evaluate_test.sh /home/user/checkpoints
+mkdir -p outputs checkpoints scoring
+
+bash scripts/synthetic_driving.sh outputs/synthetic_driving checkpoints/synthetic_driving_ddpm.pt
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
 python validate.py --compare

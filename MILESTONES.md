@@ -21,5 +21,10 @@
 - Compute job `ba1861c2-43f` completed successfully but still did not support a higher milestone: OMEGA improved goal distance and kinematic feasibility, while scene validity remained 0%.
 - Scaled the synthetic driving target down to a two-agent short-horizon setting with reference-terminal goals and stronger structural OMEGA guidance; resubmitting the driving-only run.
 
+### [2026-06-04 12:20] - core_claim_plus
+- Audited the latest scaled driving artifact and found OMEGA still worse than the base DDPM on the synthetic goal-conditioned target, so no higher milestone is claimed.
+- Fixed the driving re-anchoring implementation to freeze conditioned history during the inner KL-bounded optimization, reduced over-aggressive guidance, strengthened the goal term, exposed guidance knobs, and added goal metrics to the official synthetic score output.
+- Submitting a one-GPU test job to rerun the patched synthetic driving expansion while preserving the validated Appendix B `core_claim_plus` result.
+
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Not stopped; next action is a compute submission for the patched synthetic driving expansion.

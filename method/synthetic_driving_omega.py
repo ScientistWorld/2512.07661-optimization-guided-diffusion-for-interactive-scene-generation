@@ -47,13 +47,13 @@ class DrivingConfig:
     beta_start: float = 1e-4
     beta_end: float = 2e-2
     warmup_fraction: float = 0.55
-    guidance_steps: int = 12
-    guidance_step_size: float = 0.08
+    guidance_steps: int = 10
+    guidance_step_size: float = 0.025
     guidance_scale: float = 1.0
-    kappa: float = 6.0
-    goal_weight: float = 0.8
-    single_agent_weight: float = 8.0
-    interaction_weight: float = 8.0
+    kappa: float = 2.5
+    goal_weight: float = 3.0
+    single_agent_weight: float = 3.0
+    interaction_weight: float = 2.0
     device: str = "cpu"
 
 
@@ -234,6 +234,7 @@ def reanchor_omega(
     config: DrivingConfig,
     phase: str,
     frontier: int,
+    optimize_mask: Tensor,
 ) -> tuple[Tensor, Tensor]:
     """Solve the paper's KL-bounded clean-anchor optimization approximately."""
 
@@ -246,11 +247,12 @@ def reanchor_omega(
         x = x.detach().requires_grad_(True)
         reward = omega_reward(x, goals, config, phase, frontier)
         grad_reward = torch.autograd.grad(reward.sum(), x)[0]
-        grad_kl = curvature * (x.detach() - original)
+        grad_reward = grad_reward * optimize_mask
+        grad_kl = curvature * (x.detach() - original) * optimize_mask
         x = x.detach() + config.guidance_step_size * (
             config.guidance_scale * grad_reward - grad_kl
         )
-        delta = x - original
+        delta = (x - original) * optimize_mask
         flat_norm = delta.flatten(1).norm(dim=1).view(-1, 1, 1, 1).clamp_min(1e-12)
         x = original + delta * torch.minimum(torch.ones_like(flat_norm), radius / flat_norm)
 
@@ -275,6 +277,8 @@ def sample(
     goals = goal_from_scene(init_reference, 0)
     condition_clean = normalize_scene(init_reference)
     history_frames = max(1, min(config.history_frames, config.horizon))
+    optimize_mask = torch.ones(1, config.agents, config.horizon, 4, device=device)
+    optimize_mask[:, :, :history_frames, :] = 0.0
     x_t = torch.randn(config.samples, config.agents, config.horizon, 4, device=device)
     t_terminal = torch.full((config.samples,), config.diffusion_steps - 1, dtype=torch.long, device=device)
     x_t[:, :, :history_frames, :] = schedule.q_sample(
@@ -296,7 +300,16 @@ def sample(
                 frontier = config.horizon - 1
             else:
                 frontier = min(config.horizon - 1, int((rolling_start - step) / rolling_start * config.horizon))
-            x0_anchor, kl = reanchor_omega(x0_tilde, goals, a_t, sigma_t, config, phase, frontier)
+            x0_anchor, kl = reanchor_omega(
+                x0_tilde,
+                goals,
+                a_t,
+                sigma_t,
+                config,
+                phase,
+                frontier,
+                optimize_mask,
+            )
             kl_values.append(kl.cpu())
         else:
             x0_anchor = x0_tilde
