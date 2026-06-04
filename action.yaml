@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification complete: active gym scoring is restricted to validated core_claim_plus toy experiments; failed synthetic driving expansion is documented as non-scored future work."
+notes: "Final audit complete: active gym scoring is restricted to the validated Appendix B OMEGA re-anchoring toy experiments; full Nexus/nuPlan driving and OMEGA-Adv claims remain documented gaps."
