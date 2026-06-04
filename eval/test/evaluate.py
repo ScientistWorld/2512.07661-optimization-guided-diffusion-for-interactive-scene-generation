@@ -56,8 +56,12 @@ SYNTHETIC_REFERENCE_METRICS = {
     "kinematic_feasibility_agent_pct",
     "valid_rate_scene_pct",
     "mean_kinematic_residual",
+    "strict_kinematic_feasibility_scene_pct",
+    "strict_kinematic_feasibility_agent_pct",
+    "strict_valid_rate_scene_pct",
 }
 KINEMATIC_RESIDUAL_THRESHOLD = 4.0
+STRICT_KINEMATIC_RESIDUAL_THRESHOLD = 1.0
 
 
 def split_rows(array: np.ndarray, seed: int = SPLIT_SEED) -> np.ndarray:
@@ -292,7 +296,10 @@ def score_synthetic_samples(
     offroad_agent = offroad_agent_mask(samples, road_half_width)
     kin_agent = np.mean(residual, axis=2) < KINEMATIC_RESIDUAL_THRESHOLD
     kin_scene = np.mean(residual, axis=(1, 2)) < KINEMATIC_RESIDUAL_THRESHOLD
+    strict_kin_agent = np.mean(residual, axis=2) < STRICT_KINEMATIC_RESIDUAL_THRESHOLD
+    strict_kin_scene = np.mean(residual, axis=(1, 2)) < STRICT_KINEMATIC_RESIDUAL_THRESHOLD
     valid = (~collision) & (~offroad) & kin_scene
+    strict_valid = (~collision) & (~offroad) & strict_kin_scene
     full = {
         "goal_distance": float(np.mean(goal_dist)),
         "goal_success_pct": float(100.0 * np.mean(goal_dist < 3.5)),
@@ -304,6 +311,9 @@ def score_synthetic_samples(
         "kinematic_feasibility_scene_pct": float(100.0 * np.mean(kin_scene)),
         "valid_rate_scene_pct": float(100.0 * np.mean(valid)),
         "mean_kinematic_residual": float(np.mean(residual)),
+        "strict_kinematic_feasibility_agent_pct": float(100.0 * np.mean(strict_kin_agent)),
+        "strict_kinematic_feasibility_scene_pct": float(100.0 * np.mean(strict_kin_scene)),
+        "strict_valid_rate_scene_pct": float(100.0 * np.mean(strict_valid)),
     }
     full.update(distributional_metrics(samples, reference, dt))
     return {
@@ -341,6 +351,7 @@ def evaluate_synthetic(artifact_dir: Path) -> tuple[dict[str, dict[str, float]],
         "split_seed": SPLIT_SEED,
         "split_rule": "seeded 50/50 scene split; test uses the second half of the permutation",
         "kinematic_residual_threshold": KINEMATIC_RESIDUAL_THRESHOLD,
+        "strict_kinematic_residual_threshold": STRICT_KINEMATIC_RESIDUAL_THRESHOLD,
     }
 
 

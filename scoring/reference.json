@@ -298,6 +298,21 @@
           "coefficient": -0.3,
           "description": "Mean one-step kinematic residual across generated trajectories; lower values catch smoothness and dynamics shortcuts below the binary threshold."
         },
+        "strict_kinematic_feasibility_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying a stricter one-step kinematic residual threshold calibrated for the scaled synthetic split; higher values reward physically plausible motion without binary-threshold saturation."
+        },
+        "strict_kinematic_feasibility_agent_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of generated agents satisfying the stricter scaled-synthetic kinematic residual threshold; higher values penalize agent-level dynamics shortcuts."
+        },
+        "strict_valid_rate_scene_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Percentage of generated scenes passing collision, off-road, and strict kinematic checks; higher values measure validity under a non-saturated dynamics constraint."
+        },
         "collision_rate_scene_pct": {
           "higher_is_better": false,
           "coefficient": -0.7,
@@ -305,13 +320,13 @@
         },
         "offroad_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.5,
-          "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
+          "coefficient": 0.0,
+          "description": "Percentage of generated scenes with any off-road agent. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero; lateral-deviation JSD carries the scored road-position signal."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
+          "coefficient": 0.0,
+          "description": "Percentage of generated scenes satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_scene_pct carries the scored binary dynamics signal."
         },
         "valid_rate_scene_pct": {
           "higher_is_better": true,
@@ -335,13 +350,13 @@
         },
         "offroad_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
+          "coefficient": 0.0,
+          "description": "Percentage of generated agents leaving the drivable region. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero."
         },
         "kinematic_feasibility_agent_pct": {
           "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
+          "coefficient": 0.0,
+          "description": "Percentage of generated agents satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_agent_pct carries the scored agent-level dynamics signal."
         }
       },
       "results": {
