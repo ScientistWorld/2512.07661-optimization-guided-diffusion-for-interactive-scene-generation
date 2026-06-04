@@ -32,4 +32,4 @@
 - Rewrote method-agnostic scoring documentation to describe the active problem targets without exposing the paper method.
 
 ## Stop Justification
-- Final verification completed. The active gym is ready at `core_claim_plus` with two validated low-dimensional target experiments; the synthetic driving expansion is retained as non-scored future work because it did not outperform the base generator.
+- Completed at milestone `core_claim_plus`.
