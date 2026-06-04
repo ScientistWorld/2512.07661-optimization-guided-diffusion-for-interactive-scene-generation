@@ -271,7 +271,7 @@
     "goal_conditioned_controllability": {
       "description": "Goal-conditioned controllability on 100 nuPlan cases. Main-paper Table 2 reports selected metrics; Table A1 reports the full metric set.",
       "weight": 0.198,
-      "primary_metric": "speed_jsd_1e3",
+      "primary_metric": "goal_success_pct",
       "metrics": {
         "l_dev_jsd_1e3": {
           "higher_is_better": false,
@@ -404,6 +404,7 @@
         },
         "nexus_omega": {
           "type": "proposed",
+          "goal_success_pct": 55.859375,
           "n_dist_jsd_1e3": 0.222,
           "l_dev_jsd_1e3": 0.244,
           "a_dev_jsd_1e3": 0.012,
