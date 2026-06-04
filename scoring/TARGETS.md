@@ -7,7 +7,7 @@ This target evaluates preference satisfaction under a fixed five-mode two-dimens
 - **Primary metric**: `guidance_distance` (lower is better).
 - **Benefit metric**: `guidance_distance`, measuring movement toward the requested point.
 - **Constraint metrics**: `nearest_mode_distance`, `mode_jsd`, and `off_manifold_rate` (lower is better), plus `mode_coverage` and `mode_entropy` (higher is better).
-- **Methods compared**: every sample set present in the generated artifact, using the reference keys `standard_ddpm`, `objective_no_kl`, and `omega` for the reproduced baseline.
+- **Methods compared**: every sample set present in the generated artifact. Existing reproduced runs use the method keys already present in `scoring/scores.json`.
 - **How to run**: `bash scripts/reproduce.sh`, then `python validate.py --compare`.
 
 ## appendix_toy_manifold_guidance_left
@@ -17,7 +17,7 @@ This target repeats the same controlled evaluation with the requested point mirr
 - **Primary metric**: `guidance_distance` (lower is better).
 - **Benefit metric**: `guidance_distance`, measuring movement toward the mirrored requested point.
 - **Constraint metrics**: `nearest_mode_distance`, `mode_jsd`, and `off_manifold_rate` (lower is better), plus `mode_coverage` and `mode_entropy` (higher is better).
-- **Methods compared**: every sample set present in the generated artifact, using the same method keys as the first target.
+- **Methods compared**: every sample set present in the generated artifact, using the same artifact interface as the first target.
 - **How to run**: `bash scripts/reproduce.sh`, then `python validate.py --compare`.
 
 ## Success Pattern

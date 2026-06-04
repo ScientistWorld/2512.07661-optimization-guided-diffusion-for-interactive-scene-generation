@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train-slice evaluator for generated OMEGA artifacts.
+"""Train-slice evaluator for generated benchmark artifacts.
 
 This file intentionally duplicates the held-out evaluator instead of importing
 from eval/test/. The train slice is visible to future agents; the test slice is

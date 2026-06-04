@@ -31,5 +31,10 @@
 - Removed the failed synthetic driving expansion from active `scores.json`, train/test score files, and default reproduction/evaluation scripts so future gym scoring is based only on successful reproduced experiments.
 - Rewrote method-agnostic scoring documentation to describe the active problem targets without exposing the paper method.
 
+### [2026-06-04 12:34] - core_claim_plus
+- Final audit kept the milestone at `core_claim_plus` and aligned `briefing/problem.md` plus `briefing/evaluation.md` with the active scored toy benchmark.
+- Added explicit reference notes for qualitative Appendix B toy targets so they are not mistaken for published numeric tables.
+- Cleaned high-level target wording and generalized the toy evaluator so future from-scratch agents see the artifact interface and metrics rather than reproduced method names.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Held-out test-slice evaluator for generated OMEGA artifacts.
+"""Held-out test-slice evaluator for generated benchmark artifacts.
 
 The test slice scores the same artifact interface as eval/train/ but uses the
 complementary half of each generated sample set and writes test-marked outputs.

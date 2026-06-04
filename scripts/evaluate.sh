@@ -27,20 +27,20 @@ cd /home/user
 mkdir -p scoring
 
 ARTIFACT_DIR="${1:-outputs/toy}"
-EVAL_KIND="${OMEGA_EVAL_KIND:-toy}"
+EVAL_KIND="${GYM_EVAL_KIND:-toy}"
 
 if [ "$EVAL_KIND" = "synthetic_driving" ]; then
   python eval/evaluate_synthetic_driving.py \
     --artifact-dir "$ARTIFACT_DIR" \
     --scores scoring/scores.json \
     --summary scoring/summary_synthetic_driving.json \
-    --experiment-name "${OMEGA_EXPERIMENT_NAME:-goal_conditioned_controllability}" \
-    ${OMEGA_EVAL_APPEND:+--append}
+    --experiment-name "${GYM_EXPERIMENT_NAME:-goal_conditioned_controllability}" \
+    ${GYM_EVAL_APPEND:+--append}
 else
   python eval/evaluate_toy.py \
     --artifact-dir "$ARTIFACT_DIR" \
     --scores scoring/scores.json \
     --summary scoring/summary_toy.json \
-    --experiment-name "${OMEGA_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
-    ${OMEGA_EVAL_APPEND:+--append}
+    --experiment-name "${GYM_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
+    ${GYM_EVAL_APPEND:+--append}
 fi

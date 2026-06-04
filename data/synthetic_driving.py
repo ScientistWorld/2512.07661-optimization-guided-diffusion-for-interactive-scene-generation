@@ -1,9 +1,8 @@
-"""Procedural multi-agent driving scenes for compact OMEGA experiments.
+"""Procedural multi-agent driving scenes for compact benchmark experiments.
 
-The real paper trains Nexus on nuPlan and evaluates on nuPlan/Waymo. Those
-assets are not available in this workspace, so this module provides a small
-straight-road substitute with the same state semantics: agent, time, and
-state dimensions for position, speed, and heading.
+The full driving assets used by the paper are not available in this workspace,
+so this module provides a small straight-road substitute with the same state
+semantics: agent, time, and state dimensions for position, speed, and heading.
 """
 
 from __future__ import annotations

@@ -1,25 +1,33 @@
 # Evaluation
 
+## Artifact Contract
+
+`scripts/evaluate.sh <artifact_dir>` reads generated arrays from `<artifact_dir>/samples.npz` or per-method `*_samples.npz` files. For combined artifacts, arrays named `<method>_samples` are treated as separate submitted methods. Each sample array must be shaped `[N, 2]` and contain finite values.
+
+Optional `centers` and `guidance_point` arrays define the valid modes and requested point. If they are absent, the evaluator uses the fixed defaults for the named experiment. Evaluation reads submitted artifacts only; it does not regenerate samples or call any method implementation.
+
+## Scored Experiments
+
+`appendix_toy_manifold_guidance` evaluates a fixed five-mode distribution with a requested point in one low-density region.
+
+`appendix_toy_manifold_guidance_left` repeats the same evaluation with the requested point mirrored to a different low-density region.
+
+Both experiments use the same output format and metric definitions.
+
 ## Metrics
 
-Distributional realism is measured with Jensen-Shannon divergence (JSD) between generated trajectories and real driving logs. The reported statistics are nearest-agent distance, lateral deviation to lane centerlines, angular deviation from lane heading, and speed. Lower JSD is better.
+The primary benefit metric is `guidance_distance`, the mean Euclidean distance from generated samples to the requested point. Lower is better.
 
-Physical and behavioral plausibility is measured by collision rate, off-road rate, kinematic feasibility, and scene valid rate. Collision and off-road rates are reported at per-agent and per-scene levels where available, with lower values better. Kinematic feasibility and valid rate are reported as rates, with higher values better. A scene is valid only when all agents avoid collisions, remain on-road, and satisfy kinematic limits.
+Constraint metrics measure whether target satisfaction is achieved without leaving the valid distribution:
 
-For adversarial scene generation, risk is measured by mean ego time-to-collision (TTC), the percentage of scenes or frames with TTC below 1, 2, and 3 seconds, ego acceleration, ego jerk, ego non-responsible collision rate, off-road rate, and kinematic feasibility. Higher short-TTC rates and stronger ego responses indicate more challenging scenarios, but they must be interpreted together with low non-responsible collision/off-road rates and high kinematic feasibility.
+- `nearest_mode_distance`: mean distance to the nearest valid mode; lower is better.
+- `off_manifold_rate`: fraction of samples farther than the evaluator threshold from every valid mode; lower is better.
+- `mode_jsd`: Jensen-Shannon divergence between observed mode frequencies and a uniform mode-frequency distribution; lower is better.
+- `mode_coverage`: fraction of valid modes receiving at least 5% of sample assignments; higher is better.
+- `mode_entropy`: normalized entropy of sample assignments across valid modes; higher is better.
 
-## Baselines and Targets
+The benefit and constraint metrics must be interpreted together. A submission that reaches the requested point by collapsing all samples into one area or by moving far away from the valid modes should score poorly despite a low `guidance_distance`.
 
-Reference levels should include real driving logs as an oracle where reported, base scene-generation baselines, prior controllable-generation baselines, and the paper's reported best results. The primary free-exploration targets are the paper-reported scene valid rates of 72.27% on nuPlan and 81.95% in zero-shot Waymo evaluation, while maintaining improved distributional JSD, collision, off-road, and kinematic-feasibility metrics.
+## Train/Test Slices
 
-For goal-conditioned generation, the main target is 80.00% scene valid rate on the paper's 100 goal-conditioned nuPlan test cases, together with low lane/speed divergence, low collision and off-road rates, and high kinematic feasibility.
-
-For adversarial generation, the target is not simply to maximize crashes. A strong result increases short-TTC exposure, especially TTC below 2 and 3 seconds, while keeping off-road and kinematic-feasibility metrics competitive with safer baselines and avoiding irrelevant ego non-responsible collisions.
-
-## Evaluation Protocol
-
-Free exploration uses observed history and local map context to generate an 8-second multi-agent future at 0.5-second intervals. The paper evaluates 4,096 nuPlan validation scenarios with four stochastic samples each, producing 16,384 generated futures. Zero-shot generalization uses the same inference and evaluation protocol on 4,096 Waymo Motion scenarios with four samples each and no retraining or fine-tuning on Waymo.
-
-Goal-conditioned controllability uses 25 nuPlan validation scenarios. One or two vehicles, including the ego in some cases, receive terminal goal conditions. Four goal sets are evaluated per scenario, giving 100 test cases. Metrics are computed on the completed multi-agent scene, not only on the controlled agents.
-
-Adversarial generation uses the free-exploration setting with one attacker vehicle sampled from nearby vehicles for each nuPlan scene. Evaluation combines adversarial-risk metrics with the same physical-plausibility checks used in normal generation.
+If train/test scoring is used, `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` apply the same metrics to deterministic disjoint slices of each generated sample artifact. The slices are created from submitted samples only and are intended to catch methods that overfit the visible score without changing the underlying task.

@@ -16,6 +16,7 @@
 - Added `eval/evaluate_synthetic_driving.py` and `scripts/synthetic_driving.sh`; the evaluator reads artifacts only and reports goal control, scene validity, collision/off-road, kinematic feasibility, residual, and jerk metrics.
 - Continuation audit found and fixed a scoring-contract issue before submitting the driving run: synthetic driving can write the reference-compatible `goal_conditioned_controllability` experiment with comparable `nexus` and `nexus_omega` method names and scene-level validity metrics, while the extra synthetic diagnostics remain in `scoring/summary_synthetic_driving.json`.
 - Final verification restricted the active gym scores to the two validated Appendix B toy experiments. The synthetic driving code and diagnostics remain available for future work, but the failed driving expansion is not part of active `scores.json` or default train/test scoring.
+- Final audit aligned `briefing/problem.md` and `briefing/evaluation.md` with the active toy benchmark, added explicit notes that toy reference numbers are qualitative targets rather than published table values, generalized the toy evaluator to enumerate submitted sample sets, and kept the milestone at `core_claim_plus`.
 
 ## Results
 
@@ -61,6 +62,8 @@
 - The second synthetic driving run still had zero scene validity. It did show the expected direction for goal distance and kinematic feasibility, but off-road failure dominated. The current fix reduces scene dimensionality and makes the target goal an actual feasible reference terminal state so the scaled DDPM can learn the distribution within the available GPU budget.
 - A later scaled driving artifact reached high validity for both methods, but the base DDPM still beat OMEGA on goal distance and validity. This does not support a higher milestone. The current patch freezes conditioned history inside the KL-bounded anchor optimization, uses gentler trust-region guidance with stronger goal weighting, exposes guidance knobs in `scripts/synthetic_driving.sh`, and includes goal metrics in the official synthetic score entry.
 - Final verification removed the synthetic driving expansion from active scores and default scripts because it was not a successful reproduced claim. This prevents a failed expansion from distorting future gym scoring.
+- Final audit found the strict method-agnostic briefing files still described the full driving benchmark even though active scoring is toy-only. Those files now describe the scored artifact contract, metrics, and train/test slices for the active benchmark.
+- Final audit also replaced method-specific evaluation environment variable names with generic `GYM_*` controls. A login-node smoke run of the NumPy evaluator is not possible because dependencies are installed in the compute container, but `python -m py_compile` and `python validate.py --compare` pass.
 
 ## Deviations from Paper
 

@@ -669,6 +669,7 @@
     },
     "appendix_toy_manifold_guidance": {
       "description": "Appendix B controlled five-Gaussian toy experiment: compare unguided DDPM, objective-only re-anchoring, and KL-constrained OMEGA re-anchoring. The paper reports this qualitatively in Figure 3 rather than as a numeric table; these gym reference values encode the qualitative figure scale and expected ordering.",
+      "notes": "No numeric table is published for this Appendix B figure. These reference values are qualitative targets for gym scoring and ordering, not copied paper measurements.",
       "weight": 0.005,
       "primary_metric": "guidance_distance",
       "metrics": {
@@ -735,6 +736,7 @@
     },
     "appendix_toy_manifold_guidance_left": {
       "description": "Second Appendix B controlled five-Gaussian toy experiment with the guidance point mirrored to a different low-density region. This checks that KL-constrained re-anchoring preserves the learned manifold beyond one hand-picked guidance target.",
+      "notes": "This mirrored setting is a reproduction extension of the qualitative Appendix B toy setup. Reference values reuse the qualitative target scale from the first toy experiment rather than a published table.",
       "weight": 0.005,
       "primary_metric": "guidance_distance",
       "metrics": {

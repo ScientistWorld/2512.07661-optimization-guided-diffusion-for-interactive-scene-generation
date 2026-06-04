@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate the Appendix B OMEGA toy-manifold experiment.
+"""Evaluate two-dimensional sample artifacts for the active guidance benchmark.
 
 The evaluator reads sample artifacts written by method code. It deliberately
 does not import from method/ or rerun the sampler, so future methods can be
@@ -29,10 +29,12 @@ CENTERS = np.array(
     dtype=np.float64,
 )
 GUIDANCE_POINT = np.array([2.9, 1.45], dtype=np.float64)
-METHOD_ARRAYS = {
-    "standard_ddpm": "ddpm_samples",
-    "objective_no_kl": "objective_samples",
-    "omega": "omega_samples",
+METHOD_ALIASES = {
+    "ddpm": "standard_ddpm",
+    "standard_ddpm": "standard_ddpm",
+    "objective": "objective_no_kl",
+    "objective_no_kl": "objective_no_kl",
+    "omega": "omega",
 }
 
 
@@ -102,42 +104,60 @@ def main() -> None:
     combined = artifact_dir / "samples.npz"
     centers = CENTERS
     guidance_point = GUIDANCE_POINT
+    combined_data = None
     if combined.exists():
-        data = np.load(combined)
-        if "centers" in data:
-            centers = np.asarray(data["centers"], dtype=np.float64)
-        if "guidance_point" in data:
-            guidance_point = np.asarray(data["guidance_point"], dtype=np.float64)
+        combined_data = np.load(combined)
+        if "centers" in combined_data:
+            centers = np.asarray(combined_data["centers"], dtype=np.float64)
+        if "guidance_point" in combined_data:
+            guidance_point = np.asarray(combined_data["guidance_point"], dtype=np.float64)
     results = {}
-    for method_name, array_name in METHOD_ARRAYS.items():
-        if combined.exists():
+    if combined_data is not None:
+        for array_name in combined_data.files:
+            if not array_name.endswith("_samples"):
+                continue
+            stem = array_name[: -len("_samples")]
+            method_name = METHOD_ALIASES.get(stem, stem)
             samples = _load_samples(combined, array_name)
-        else:
-            samples = _load_samples(artifact_dir / f"{method_name}_samples.npz")
+            results[method_name] = score_samples(samples, centers, guidance_point)
+
+    for path in sorted(artifact_dir.glob("*_samples.npz")):
+        stem = path.name[: -len("_samples.npz")]
+        method_name = METHOD_ALIASES.get(stem, stem)
+        samples = _load_samples(path)
         results[method_name] = score_samples(samples, centers, guidance_point)
 
-    standard = results["standard_ddpm"]
-    unconstrained = results["objective_no_kl"]
-    omega = results["omega"]
-    claim_checks = {
-        "omega_moves_toward_guidance_vs_standard": bool(
-            omega["guidance_distance"] < standard["guidance_distance"]
-        ),
-        "objective_only_moves_toward_guidance": bool(
-            unconstrained["guidance_distance"] < standard["guidance_distance"]
-        ),
-        "omega_preserves_manifold_vs_objective_only": bool(
-            omega["off_manifold_rate"] < unconstrained["off_manifold_rate"]
-            and omega["nearest_mode_distance"] < unconstrained["nearest_mode_distance"]
-            and omega["mode_entropy"] > unconstrained["mode_entropy"]
-        ),
-        "omega_guidance_distance_gain": float(
-            standard["guidance_distance"] - omega["guidance_distance"]
-        ),
-        "omega_off_manifold_reduction_vs_objective_only": float(
-            unconstrained["off_manifold_rate"] - omega["off_manifold_rate"]
-        ),
+    if not results:
+        raise FileNotFoundError(f"no sample artifacts found in {artifact_dir}")
+
+    summary = {
+        "method_count": len(results),
+        "best_guidance_method": min(results, key=lambda name: results[name]["guidance_distance"]),
+        "lowest_off_manifold_method": min(results, key=lambda name: results[name]["off_manifold_rate"]),
     }
+    if {"standard_ddpm", "objective_no_kl", "omega"}.issubset(results):
+        standard = results["standard_ddpm"]
+        unconstrained = results["objective_no_kl"]
+        guided = results["omega"]
+        summary["reference_artifact_checks"] = {
+            "guided_method_moves_toward_target_vs_standard": bool(
+                guided["guidance_distance"] < standard["guidance_distance"]
+            ),
+            "unconstrained_objective_moves_toward_target": bool(
+                unconstrained["guidance_distance"] < standard["guidance_distance"]
+            ),
+            "guided_method_preserves_validity_vs_unconstrained": bool(
+                guided["off_manifold_rate"] < unconstrained["off_manifold_rate"]
+                and guided["nearest_mode_distance"] < unconstrained["nearest_mode_distance"]
+                and guided["mode_entropy"] > unconstrained["mode_entropy"]
+            ),
+            "guided_method_guidance_distance_gain": float(
+                standard["guidance_distance"] - guided["guidance_distance"]
+            ),
+            "guided_method_off_manifold_reduction_vs_unconstrained": float(
+                unconstrained["off_manifold_rate"] - guided["off_manifold_rate"]
+            ),
+        }
 
     scores = {"experiments": {}}
     scores_path = Path(args.scores)
@@ -147,12 +167,11 @@ def main() -> None:
     scores_path.parent.mkdir(parents=True, exist_ok=True)
     scores_path.write_text(json.dumps(scores, indent=2) + "\n")
     Path(args.summary).write_text(
-        json.dumps({"artifact_dir": str(artifact_dir), "claim_checks": claim_checks, **scores}, indent=2)
-        + "\n"
+        json.dumps({"artifact_dir": str(artifact_dir), "summary": summary, **scores}, indent=2) + "\n"
     )
 
     print(json.dumps(scores, indent=2))
-    print(json.dumps({"claim_checks": claim_checks}, indent=2))
+    print(json.dumps({"summary": summary}, indent=2))
 
 
 if __name__ == "__main__":

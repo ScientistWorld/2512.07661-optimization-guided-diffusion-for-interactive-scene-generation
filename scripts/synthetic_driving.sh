@@ -22,7 +22,7 @@ python -m method.synthetic_driving_omega \
   --single-agent-weight "${OMEGA_DRIVING_SINGLE_AGENT_WEIGHT:-3.0}" \
   --interaction-weight "${OMEGA_DRIVING_INTERACTION_WEIGHT:-2.0}"
 
-OMEGA_EVAL_KIND=synthetic_driving \
-OMEGA_EXPERIMENT_NAME=goal_conditioned_controllability \
-OMEGA_EVAL_APPEND=1 \
+GYM_EVAL_KIND=synthetic_driving \
+GYM_EXPERIMENT_NAME=goal_conditioned_controllability \
+GYM_EVAL_APPEND=1 \
   bash scripts/evaluate.sh "$OUT_DIR"

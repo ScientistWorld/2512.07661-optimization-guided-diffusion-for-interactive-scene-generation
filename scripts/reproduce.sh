@@ -23,7 +23,7 @@ mkdir -p outputs checkpoints scoring
 rm -f scoring/scores.json
 bash scripts/method.sh outputs/toy checkpoints/toy_ddpm.pt
 
-OMEGA_EXPERIMENT_NAME=appendix_toy_manifold_guidance_left \
-OMEGA_EVAL_APPEND=1 \
+GYM_EXPERIMENT_NAME=appendix_toy_manifold_guidance_left \
+GYM_EVAL_APPEND=1 \
   bash scripts/method.sh outputs/toy_left checkpoints/toy_left_ddpm.pt \
     --guidance-x -2.9 --guidance-y 1.45
