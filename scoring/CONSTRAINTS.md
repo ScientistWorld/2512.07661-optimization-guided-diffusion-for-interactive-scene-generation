@@ -1,23 +1,17 @@
 # Scientist Constraints
 
-## Base Generator
+## Fixed Task
 
-Use the provided two-dimensional DDPM toy setup for Appendix B unless explicitly adding a separately documented target. The benchmark is about improving inference-time guidance and re-anchoring under the same learned five-mode generator, not about replacing the data distribution or scoring on a different task.
+The active scored gym uses a fixed five-mode two-dimensional distribution and two requested target locations. Keep the distribution, target locations, sample artifact format, and evaluation thresholds fixed unless adding a separately named experiment.
 
-For `goal_conditioned_controllability`, use the provided scaled synthetic multi-agent driving generator and artifact format. The target is not a license to switch to a separate planner, heuristic simulator, or handcrafted postprocessor; generated trajectories must come from the same diffusion-scene artifact interface.
+## Output Contract
 
-## Data Distribution
+Methods must write generated sample artifacts under `outputs/` in the format consumed by `scripts/evaluate.sh`. Evaluation must read those artifacts; it must not train a model, regenerate the method internally, or rewrite metric definitions.
 
-Keep the five Gaussian modes, target standard deviation, and sample artifact format fixed for the scored targets. Do not move the target modes, change the number of modes, or alter evaluation thresholds to improve scores.
+## Fair Comparison
 
-For the synthetic driving target, keep the road width, state layout, horizon, agent count, and goal-generation protocol fixed unless a new separately named experiment is added.
+Do not hardcode samples, change the target modes, alter the number of modes, or tune the evaluator thresholds to improve scores. Improvements should come from better generation behavior under the same task and metrics.
 
-## Evaluation Protocol
+## Optional Driving Code
 
-`scripts/evaluate.sh` must score generated artifacts from `outputs/`; it must not train a model or run the method internally. Report all benefit and constraint metrics listed in `scoring/TARGETS.md` for every scored experiment.
-
-## In-Bounds Changes
-
-Future agents may change guidance objectives, trust-region schedules, optimizer details, re-anchoring hyperparameters, or sampling rules, as long as they preserve the same base generator task and output the same artifact format.
-
-For the driving target, in-bounds work may adjust inference-time guidance terms, trust-region schedules, phased refinement, or the compact diffusion model training budget, while preserving the problem definition and metrics.
+The synthetic driving code is retained as non-scored expansion material. It may be used for future work, but it is not part of the active benchmark until it produces a non-saturated baseline and a reproduced result that improves both control and validity constraints.

@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: true
+action: done
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Rerun patched scaled synthetic driving OMEGA: freeze conditioned history during KL re-anchoring, gentler guidance, stronger goal term, and evaluate train/test splits."
+notes: "Final verification complete: active gym scoring is restricted to validated core_claim_plus toy experiments; failed synthetic driving expansion is documented as non-scored future work."

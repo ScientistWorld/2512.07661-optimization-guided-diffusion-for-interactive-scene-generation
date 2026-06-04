@@ -27,5 +27,3 @@ OMEGA_EXPERIMENT_NAME=appendix_toy_manifold_guidance_left \
 OMEGA_EVAL_APPEND=1 \
   bash scripts/method.sh outputs/toy_left checkpoints/toy_left_ddpm.pt \
     --guidance-x -2.9 --guidance-y 1.45
-
-bash scripts/synthetic_driving.sh outputs/synthetic_driving checkpoints/synthetic_driving_ddpm.pt

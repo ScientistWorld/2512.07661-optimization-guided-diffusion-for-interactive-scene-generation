@@ -15,7 +15,7 @@ cd /home/user
 
 mkdir -p outputs checkpoints scoring
 
-bash scripts/synthetic_driving.sh outputs/synthetic_driving checkpoints/synthetic_driving_ddpm.pt
+bash scripts/reproduce.sh
 bash scripts/evaluate_train.sh
 bash scripts/evaluate_test.sh
 python validate.py --compare

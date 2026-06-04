@@ -8,13 +8,14 @@
 - Static validation passes with `python validate.py --reference-only`.
 - Compute job `174c7329-adc` ran the reproduction end-to-end and `python validate.py --compare` passed.
 - Compute job `750a870e-9d2` completed a stronger toy reproduction with 4000 DDPM training steps and 4096 samples; `python validate.py --compare` passed.
-- Current milestone: `core_claim` for the Appendix B OMEGA mechanism.
-- Added a second mirrored low-density guidance target for an additional Appendix B-style check; the next job will regenerate both toy experiments and evaluate them into one `scores.json`.
+- The initial milestone was `core_claim` for the Appendix B OMEGA mechanism.
+- Added a second mirrored low-density guidance target for an additional Appendix B-style check; subsequent compute runs regenerated both toy experiments and evaluated them into one `scores.json`.
 - Continuation audit confirmed the method implements Appendix B's actual DDPM clean-anchor prediction and KL-constrained OMEGA re-anchoring, not a surrogate. The audit also fixed scoring docs so `TARGETS.md` only lists runnable/scored toy targets, and corrected evaluator fallback constants to match the method's five-mode toy setup.
 - Compute job `a15a2e4f-912` completed the original and mirrored toy guidance experiments, and `python validate.py --compare` passed. Current milestone: `core_claim_plus`.
 - Added a scaled synthetic multi-agent driving target in `method/synthetic_driving_omega.py`. It trains a compact DDPM on procedural agent-time-state tensors, samples standard DDPM and OMEGA, and applies the paper's KL-bounded clean-anchor re-anchoring with single-agent structural objectives during Warmup and interaction objectives during Rolling-Zero-style refinement.
 - Added `eval/evaluate_synthetic_driving.py` and `scripts/synthetic_driving.sh`; the evaluator reads artifacts only and reports goal control, scene validity, collision/off-road, kinematic feasibility, residual, and jerk metrics.
-- Continuation audit found and fixed a scoring-contract issue before submitting the driving run: synthetic driving now writes the reference-compatible `goal_conditioned_controllability` experiment with comparable `nexus` and `nexus_omega` method names and scene-level validity metrics, while the extra synthetic diagnostics remain in `scoring/summary_synthetic_driving.json`.
+- Continuation audit found and fixed a scoring-contract issue before submitting the driving run: synthetic driving can write the reference-compatible `goal_conditioned_controllability` experiment with comparable `nexus` and `nexus_omega` method names and scene-level validity metrics, while the extra synthetic diagnostics remain in `scoring/summary_synthetic_driving.json`.
+- Final verification restricted the active gym scores to the two validated Appendix B toy experiments. The synthetic driving code and diagnostics remain available for future work, but the failed driving expansion is not part of active `scores.json` or default train/test scoring.
 
 ## Results
 
@@ -44,8 +45,8 @@
 
 ## Remaining
 
-- Run the patched synthetic driving job in the compute container, inspect whether OMEGA improves goal-conditioned control without violating validity constraints, and document the resulting scores.
-- If the patched synthetic target still fails, keep the milestone at `core_claim_plus` and treat the driving run as an honest failed expansion rather than promoting it.
+- The active verified gym is complete at `core_claim_plus`.
+- Future expansion can revisit the synthetic driving target, but it should only be restored to active scoring after the method improves goal-conditioned control without violating validity constraints.
 - Higher milestones would require reproducing the paper's full Nexus driving-scene experiments on nuPlan/Waymo or adding more paper table settings.
 - Full nuPlan/Waymo reproduction remains dependent on public Nexus model/checkpoint availability.
 
@@ -59,9 +60,10 @@
 - The first synthetic driving target used opposite-lane goals even though the procedural training distribution has lane-following trajectories only. This made the controllability request conflict with the learned prior. Fixed by generating feasible same-lane goals and adding observed-history inpainting, which better matches the paper's conditional scene-generation setup.
 - The second synthetic driving run still had zero scene validity. It did show the expected direction for goal distance and kinematic feasibility, but off-road failure dominated. The current fix reduces scene dimensionality and makes the target goal an actual feasible reference terminal state so the scaled DDPM can learn the distribution within the available GPU budget.
 - A later scaled driving artifact reached high validity for both methods, but the base DDPM still beat OMEGA on goal distance and validity. This does not support a higher milestone. The current patch freezes conditioned history inside the KL-bounded anchor optimization, uses gentler trust-region guidance with stronger goal weighting, exposes guidance knobs in `scripts/synthetic_driving.sh`, and includes goal metrics in the official synthetic score entry.
+- Final verification removed the synthetic driving expansion from active scores and default scripts because it was not a successful reproduced claim. This prevents a failed expansion from distorting future gym scoring.
 
 ## Deviations from Paper
 
 - Full paper: Nexus pretrained on nuPlan and evaluated on nuPlan/Waymo driving scenes.
 - Current reproduction: Appendix B five-mode 2D toy experiment, which the paper uses to isolate OMEGA's KL-constrained re-anchoring behavior. This is a scale/resource substitution caused by unavailable Nexus artifacts, not an algorithm substitution: the implemented computation is DDPM clean-anchor prediction, re-anchored reverse kernels, objective-only guidance, and KL-constrained OMEGA guidance.
-- Added expansion: synthetic multi-agent straight-road scenes with the same agent-time-state structure and structural objectives. This remains a data/backbone scale substitution, not an algorithm substitution; the method still performs clean-anchor prediction, KL-bounded reverse-transition re-anchoring, and phased guidance rather than postprocessing outputs.
+- Non-scored expansion: synthetic multi-agent straight-road scenes with the same agent-time-state structure and structural objectives. This remains a data/backbone scale substitution, not an algorithm substitution; the method still performs clean-anchor prediction, KL-bounded reverse-transition re-anchoring, and phased guidance rather than postprocessing outputs. It is excluded from active scoring because the reproduced results did not support the paper's claim on that substitute setting.

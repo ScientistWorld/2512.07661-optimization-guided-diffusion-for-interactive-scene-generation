@@ -26,5 +26,10 @@
 - Fixed the driving re-anchoring implementation to freeze conditioned history during the inner KL-bounded optimization, reduced over-aggressive guidance, strengthened the goal term, exposed guidance knobs, and added goal metrics to the official synthetic score output.
 - Submitting a one-GPU test job to rerun the patched synthetic driving expansion while preserving the validated Appendix B `core_claim_plus` result.
 
+### [2026-06-04 12:55] - core_claim_plus
+- Final verification kept the milestone at `core_claim_plus` because the two Appendix B toy experiments remain valid and independently evaluated.
+- Removed the failed synthetic driving expansion from active `scores.json`, train/test score files, and default reproduction/evaluation scripts so future gym scoring is based only on successful reproduced experiments.
+- Rewrote method-agnostic scoring documentation to describe the active problem targets without exposing the paper method.
+
 ## Stop Justification
-- Not stopped; next action is a compute submission for the patched synthetic driving expansion.
+- Final verification completed. The active gym is ready at `core_claim_plus` with two validated low-dimensional target experiments; the synthetic driving expansion is retained as non-scored future work because it did not outperform the base generator.

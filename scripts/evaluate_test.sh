@@ -56,7 +56,6 @@ case "$EVAL_KIND" in
       scoring/summary_toy_test.json
     run_toy "${OMEGA_TOY_LEFT_ARTIFACT_DIR:-outputs/toy_left}" appendix_toy_manifold_guidance_left \
       scoring/summary_toy_left_test.json --append
-    run_synthetic "${OMEGA_SYNTHETIC_ARTIFACT_DIR:-outputs/synthetic_driving}" --append
     ;;
   *)
     echo "unknown OMEGA_EVAL_KIND: $EVAL_KIND" >&2

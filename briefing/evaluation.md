@@ -10,7 +10,7 @@ For adversarial scene generation, risk is measured by mean ego time-to-collision
 
 ## Baselines and Targets
 
-Reference levels should include real driving logs as an oracle where reported, unguided or base diffusion-scene generation baselines, prior guidance baselines, and the paper's reported best results. The primary free-exploration targets are the paper-reported scene valid rates of 72.27% on nuPlan and 81.95% in zero-shot Waymo evaluation, while maintaining improved distributional JSD, collision, off-road, and kinematic-feasibility metrics.
+Reference levels should include real driving logs as an oracle where reported, base scene-generation baselines, prior controllable-generation baselines, and the paper's reported best results. The primary free-exploration targets are the paper-reported scene valid rates of 72.27% on nuPlan and 81.95% in zero-shot Waymo evaluation, while maintaining improved distributional JSD, collision, off-road, and kinematic-feasibility metrics.
 
 For goal-conditioned generation, the main target is 80.00% scene valid rate on the paper's 100 goal-conditioned nuPlan test cases, together with low lane/speed divergence, low collision and off-road rates, and high kinematic feasibility.
 

@@ -55,22 +55,6 @@
           "off_manifold_rate": 0.00537109375
         }
       }
-    },
-    "goal_conditioned_controllability": {
-      "results": {
-        "nexus": {
-          "collision_rate_scene_pct": 0.68359375,
-          "offroad_rate_scene_pct": 0.0,
-          "kinematic_feasibility_scene_pct": 100.0,
-          "valid_rate_scene_pct": 99.31640625
-        },
-        "nexus_omega": {
-          "collision_rate_scene_pct": 2.05078125,
-          "offroad_rate_scene_pct": 0.0,
-          "kinematic_feasibility_scene_pct": 100.0,
-          "valid_rate_scene_pct": 97.94921875
-        }
-      }
     }
   }
 }
