@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Train/test half-split over saved artifacts; 70 train metric values, 70 test metric values. Validation passes with goal_success_pct as the split-native scaled controllability primary. Strict synthetic validity is non-floor for nexus_omega (70.7 train, 74.4 test); off-road and paper-style kinematic diagnostics are saturated and deweighted."
+notes: "Packaging audit complete: no external downloads required; download.sh is self-contained and tracked code has no shared/ artifact paths."
