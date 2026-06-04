@@ -42,10 +42,20 @@ SYNTHETIC_ALIASES = {
     "nexus_omega": "nexus_omega",
 }
 SYNTHETIC_REFERENCE_METRICS = {
+    "goal_distance",
+    "goal_success_pct",
+    "n_dist_jsd_1e3",
+    "l_dev_jsd_1e3",
+    "a_dev_jsd_1e3",
+    "speed_jsd_1e3",
     "collision_rate_scene_pct",
+    "collision_rate_agent_pct",
     "offroad_rate_scene_pct",
+    "offroad_rate_agent_pct",
     "kinematic_feasibility_scene_pct",
+    "kinematic_feasibility_agent_pct",
     "valid_rate_scene_pct",
+    "mean_kinematic_residual",
 }
 KINEMATIC_RESIDUAL_THRESHOLD = 4.0
 
@@ -200,13 +210,67 @@ def collision_mask(samples: np.ndarray) -> np.ndarray:
     return np.any(dist < 2.2, axis=(1, 2, 3))
 
 
+def collision_agent_mask(samples: np.ndarray) -> np.ndarray:
+    pos = np.transpose(samples[:, :, :, :2], (0, 2, 1, 3))
+    diff = pos[:, :, :, None, :] - pos[:, :, None, :, :]
+    dist = np.linalg.norm(diff, axis=-1)
+    agents = samples.shape[1]
+    eye = np.eye(agents, dtype=bool)[None, None, :, :]
+    dist = np.where(eye, np.inf, dist)
+    return np.any(dist < 2.2, axis=(1, 2))
+
+
 def offroad_mask(samples: np.ndarray, road_half_width: float) -> np.ndarray:
     return np.any(np.abs(samples[:, :, :, 1]) > road_half_width, axis=(1, 2))
+
+
+def offroad_agent_mask(samples: np.ndarray, road_half_width: float) -> np.ndarray:
+    return np.any(np.abs(samples[:, :, :, 1]) > road_half_width, axis=2)
+
+
+def histogram_jsd_1e3(values: np.ndarray, reference: np.ndarray, bins: int, value_range: tuple[float, float]) -> float:
+    hist, _ = np.histogram(values.reshape(-1), bins=bins, range=value_range)
+    ref_hist, _ = np.histogram(reference.reshape(-1), bins=bins, range=value_range)
+    return 1000.0 * js_divergence(hist.astype(np.float64), ref_hist.astype(np.float64))
+
+
+def nearest_agent_distances(samples: np.ndarray) -> np.ndarray:
+    pos = np.transpose(samples[:, :, :, :2], (0, 2, 1, 3))
+    diff = pos[:, :, :, None, :] - pos[:, :, None, :, :]
+    dist = np.linalg.norm(diff, axis=-1)
+    agents = samples.shape[1]
+    eye = np.eye(agents, dtype=bool)[None, None, :, :]
+    return np.min(np.where(eye, np.inf, dist), axis=-1)
+
+
+def lateral_deviation(samples: np.ndarray) -> np.ndarray:
+    lane_centers = np.array([-1.8, 1.8], dtype=np.float64)
+    return np.min(np.abs(samples[:, :, :, 1, None] - lane_centers[None, None, None, :]), axis=-1)
+
+
+def acceleration(samples: np.ndarray, dt: float) -> np.ndarray:
+    return np.diff(samples[:, :, :, 2], axis=2) / dt
+
+
+def distributional_metrics(samples: np.ndarray, reference: np.ndarray, dt: float) -> dict[str, float]:
+    return {
+        "n_dist_jsd_1e3": histogram_jsd_1e3(
+            nearest_agent_distances(samples), nearest_agent_distances(reference), 32, (0.0, 50.0)
+        ),
+        "l_dev_jsd_1e3": histogram_jsd_1e3(
+            lateral_deviation(samples), lateral_deviation(reference), 32, (0.0, 4.5)
+        ),
+        "a_dev_jsd_1e3": histogram_jsd_1e3(
+            acceleration(samples, dt), acceleration(reference, dt), 32, (-8.0, 8.0)
+        ),
+        "speed_jsd_1e3": histogram_jsd_1e3(samples[:, :, :, 2], reference[:, :, :, 2], 32, (0.0, 20.0)),
+    }
 
 
 def score_synthetic_samples(
     samples: np.ndarray,
     goals: np.ndarray,
+    reference: np.ndarray,
     dt: float,
     road_half_width: float,
 ) -> dict[str, float]:
@@ -214,6 +278,8 @@ def score_synthetic_samples(
         raise ValueError(f"expected synthetic samples shaped [N,A,T,4], got {samples.shape}")
     if samples.shape[0] != goals.shape[0]:
         raise ValueError("synthetic samples and goals have mismatched scene counts")
+    if samples.shape != reference.shape:
+        raise ValueError("synthetic samples and reference trajectories have mismatched shapes")
     if not np.isfinite(samples).all():
         raise ValueError("synthetic samples contain non-finite values")
 
@@ -221,18 +287,25 @@ def score_synthetic_samples(
     goal_dist = np.linalg.norm(terminal - goals, axis=-1)
     residual = kinematic_residual(samples, dt)
     collision = collision_mask(samples)
+    collision_agent = collision_agent_mask(samples)
     offroad = offroad_mask(samples, road_half_width)
+    offroad_agent = offroad_agent_mask(samples, road_half_width)
+    kin_agent = np.mean(residual, axis=2) < KINEMATIC_RESIDUAL_THRESHOLD
     kin_scene = np.mean(residual, axis=(1, 2)) < KINEMATIC_RESIDUAL_THRESHOLD
     valid = (~collision) & (~offroad) & kin_scene
     full = {
         "goal_distance": float(np.mean(goal_dist)),
         "goal_success_pct": float(100.0 * np.mean(goal_dist < 3.5)),
+        "collision_rate_agent_pct": float(100.0 * np.mean(collision_agent)),
         "collision_rate_scene_pct": float(100.0 * np.mean(collision)),
+        "offroad_rate_agent_pct": float(100.0 * np.mean(offroad_agent)),
         "offroad_rate_scene_pct": float(100.0 * np.mean(offroad)),
+        "kinematic_feasibility_agent_pct": float(100.0 * np.mean(kin_agent)),
         "kinematic_feasibility_scene_pct": float(100.0 * np.mean(kin_scene)),
         "valid_rate_scene_pct": float(100.0 * np.mean(valid)),
         "mean_kinematic_residual": float(np.mean(residual)),
     }
+    full.update(distributional_metrics(samples, reference, dt))
     return {
         metric: value
         for metric, value in full.items()
@@ -243,6 +316,7 @@ def score_synthetic_samples(
 def evaluate_synthetic(artifact_dir: Path) -> tuple[dict[str, dict[str, float]], dict[str, object]]:
     arrays = load_npz(artifact_dir / "samples.npz")
     goals = split_rows(arrays["goals"].astype(np.float64))
+    reference = split_rows(arrays["init_reference"].astype(np.float64))
     dt = float(arrays.get("dt", np.asarray(0.5)))
     road_half_width = float(arrays.get("road_half_width", np.asarray(4.2)))
 
@@ -255,6 +329,7 @@ def evaluate_synthetic(artifact_dir: Path) -> tuple[dict[str, dict[str, float]],
         results[method] = score_synthetic_samples(
             split_rows(np.asarray(value, dtype=np.float64)),
             goals,
+            reference,
             dt,
             road_half_width,
         )

@@ -7,47 +7,58 @@
       "metrics": {
         "n_dist_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
         },
         "l_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
         },
         "a_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
         },
         "speed_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
         },
         "collision_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
         },
         "collision_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
         },
         "offroad_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
         },
         "offroad_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_agent_pct": {
           "higher_is_better": true,
-          "coefficient": 0.3
+          "coefficient": 0.3,
+          "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
         },
         "valid_rate_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
         }
       },
       "results": {
@@ -130,47 +141,58 @@
       "metrics": {
         "n_dist_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
         },
         "l_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
         },
         "a_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
         },
         "speed_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
         },
         "collision_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
         },
         "offroad_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
         },
         "valid_rate_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
         },
         "collision_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
         },
         "offroad_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_agent_pct": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
         }
       },
       "results": {
@@ -253,47 +275,73 @@
       "metrics": {
         "l_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
         },
         "speed_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
+        },
+        "goal_distance": {
+          "higher_is_better": false,
+          "coefficient": -0.8,
+          "description": "Mean terminal ego distance to the requested goal; lower values reward controllability rather than merely valid but irrelevant scenes."
+        },
+        "goal_success_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.8,
+          "description": "Percentage of generated scenes whose terminal ego state reaches the requested goal tolerance; higher values reward controllability."
+        },
+        "mean_kinematic_residual": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Mean one-step kinematic residual across generated trajectories; lower values catch smoothness and dynamics shortcuts below the binary threshold."
         },
         "collision_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
         },
         "offroad_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
         },
         "valid_rate_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
         },
         "n_dist_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
         },
         "a_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
         },
         "collision_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
         },
         "offroad_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_agent_pct": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
         }
       },
       "results": {
@@ -362,39 +410,48 @@
       "metrics": {
         "mean_ttc_s": {
           "higher_is_better": false,
-          "coefficient": -0.6
+          "coefficient": -0.6,
+          "description": "Mean time-to-collision in adversarial scenarios; lower values indicate stronger risk exposure."
         },
         "ttc_lt_1s_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of scenes with time-to-collision under one second; higher values indicate stronger adversarial risk exposure."
         },
         "ttc_lt_2s_pct": {
           "higher_is_better": true,
-          "coefficient": 0.7
+          "coefficient": 0.7,
+          "description": "Percentage of scenes with time-to-collision under two seconds; higher values indicate stronger adversarial risk exposure."
         },
         "ttc_lt_3s_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Percentage of scenes with time-to-collision under three seconds; higher values measure the main adversarial risk-exposure benefit."
         },
         "ego_acceleration": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Mean ego acceleration magnitude in adversarial scenes; higher values indicate stronger induced ego response."
         },
         "ego_jerk": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Mean ego jerk magnitude in adversarial scenes; higher values indicate stronger induced ego response."
         },
         "ego_nonresponsible_collision_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Percentage of scenes where the ego is involved in a nonresponsible collision; lower values penalize implausible attacker setups."
         },
         "offroad_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
         }
       },
       "results": {
@@ -467,47 +524,58 @@
       "metrics": {
         "a_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
         },
         "speed_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
         },
         "collision_rate_scene_pct": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
         },
         "offroad_rate_scene_permille": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Scene-level off-road frequency using the scale reported for the guidance comparison table; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
         },
         "valid_rate_scene_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
         },
         "n_dist_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
         },
         "l_dev_jsd_1e3": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
         },
         "collision_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
         },
         "offroad_rate_agent_pct": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
         },
         "kinematic_feasibility_agent_pct": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
         }
       },
       "results": {
@@ -590,27 +658,33 @@
       "metrics": {
         "guidance_distance": {
           "higher_is_better": false,
-          "coefficient": -1.0
+          "coefficient": -1.0,
+          "description": "Mean sample distance to the requested guidance point; lower values measure movement toward the preference target."
         },
         "nearest_mode_distance": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Mean distance to the nearest learned Gaussian mode; lower values reward staying on the learned manifold."
         },
         "mode_coverage": {
           "higher_is_better": true,
-          "coefficient": 0.6
+          "coefficient": 0.6,
+          "description": "Fraction of learned modes represented by the samples; higher values penalize collapse to one easy target mode."
         },
         "mode_entropy": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Normalized entropy of sample assignments across learned modes; higher values reward balanced multimodal coverage."
         },
         "mode_jsd": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Jensen-Shannon divergence between sampled mode frequencies and a uniform mode distribution; lower values penalize mode imbalance."
         },
         "off_manifold_rate": {
           "higher_is_better": false,
-          "coefficient": -0.8
+          "coefficient": -0.8,
+          "description": "Fraction of samples far from every learned mode; lower values penalize guidance shortcuts that leave the data manifold."
         }
       },
       "results": {
@@ -650,27 +724,33 @@
       "metrics": {
         "guidance_distance": {
           "higher_is_better": false,
-          "coefficient": -1.0
+          "coefficient": -1.0,
+          "description": "Mean sample distance to the requested guidance point; lower values measure movement toward the preference target."
         },
         "nearest_mode_distance": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Mean distance to the nearest learned Gaussian mode; lower values reward staying on the learned manifold."
         },
         "mode_coverage": {
           "higher_is_better": true,
-          "coefficient": 0.6
+          "coefficient": 0.6,
+          "description": "Fraction of learned modes represented by the samples; higher values penalize collapse to one easy target mode."
         },
         "mode_entropy": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Normalized entropy of sample assignments across learned modes; higher values reward balanced multimodal coverage."
         },
         "mode_jsd": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Jensen-Shannon divergence between sampled mode frequencies and a uniform mode distribution; lower values penalize mode imbalance."
         },
         "off_manifold_rate": {
           "higher_is_better": false,
-          "coefficient": -0.8
+          "coefficient": -0.8,
+          "description": "Fraction of samples far from every learned mode; lower values penalize guidance shortcuts that leave the data manifold."
         }
       },
       "results": {
