@@ -1,0 +1,45 @@
+{
+  "artifact_dir": "outputs/synthetic_driving",
+  "slice": "train",
+  "split_seed": 251207661,
+  "split_rule": "seeded 50/50 scene split; train uses the first half of the permutation",
+  "kinematic_residual_threshold": 4.0,
+  "experiments": {
+    "goal_conditioned_controllability": {
+      "results": {
+        "nexus_omega": {
+          "goal_distance": 3.9575772637612743,
+          "goal_success_pct": 51.171875,
+          "collision_rate_agent_pct": 2.1484375,
+          "collision_rate_scene_pct": 2.1484375,
+          "offroad_rate_agent_pct": 0.0,
+          "offroad_rate_scene_pct": 0.0,
+          "kinematic_feasibility_agent_pct": 100.0,
+          "kinematic_feasibility_scene_pct": 100.0,
+          "valid_rate_scene_pct": 97.8515625,
+          "mean_kinematic_residual": 1.3906256729207027,
+          "n_dist_jsd_1e3": 4.6499209347910435,
+          "l_dev_jsd_1e3": 160.68702533987283,
+          "a_dev_jsd_1e3": 149.09210701048832,
+          "speed_jsd_1e3": 18.592929384551457
+        },
+        "nexus": {
+          "goal_distance": 3.526578342545511,
+          "goal_success_pct": 57.03125,
+          "collision_rate_agent_pct": 0.9765625,
+          "collision_rate_scene_pct": 0.9765625,
+          "offroad_rate_agent_pct": 0.0,
+          "offroad_rate_scene_pct": 0.0,
+          "kinematic_feasibility_agent_pct": 100.0,
+          "kinematic_feasibility_scene_pct": 100.0,
+          "valid_rate_scene_pct": 99.0234375,
+          "mean_kinematic_residual": 0.6279936824600311,
+          "n_dist_jsd_1e3": 9.952684560638515,
+          "l_dev_jsd_1e3": 144.90728315734574,
+          "a_dev_jsd_1e3": 145.94121493864577,
+          "speed_jsd_1e3": 16.354142185004235
+        }
+      }
+    }
+  }
+}
