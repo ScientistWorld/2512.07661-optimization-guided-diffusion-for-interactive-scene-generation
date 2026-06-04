@@ -10,6 +10,7 @@ The workspace claimed `core_claim_plus`. The claim was justified for the two App
 - Critical: several method-agnostic scoring documents described method-specific mechanisms, which would leak the paper approach to from-scratch scientist agents.
 - Minor: progress tracking and `action.yaml` still described a pending compute submission instead of the final verified state.
 - Minor: `validate.py` warns that split evaluators use a random number generator. Manual inspection showed this is only for deterministic train/test row splitting of existing artifacts, not for regenerating method outputs.
+- Minor: `README.md` and `manifest.json` were already present as character-device files in the working tree before verification, so Git still reports them as unstaged modifications. They are root-level metadata files, not part of the runnable gym, and were left untouched to avoid overwriting pre-existing workspace state.
 
 ## Fixes Applied
 
