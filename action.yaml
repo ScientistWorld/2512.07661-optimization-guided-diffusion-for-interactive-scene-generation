@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "CPU split rerun after calibrating strict synthetic kinematic threshold from 1.0 to 1.5 to avoid floor saturation."
+notes: "Train/test half-split over saved artifacts; 70 train metric values, 70 test metric values. Train/test method sets match and values differ. Strict synthetic validity is non-floor for nexus_omega (70.7 train, 74.4 test), but synthetic nexus baseline remains stronger on goal success/validity; off-road diagnostics are saturated and deweighted."
