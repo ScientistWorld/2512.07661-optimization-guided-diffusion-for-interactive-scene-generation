@@ -1,0 +1,60 @@
+{
+  "experiments": {
+    "appendix_toy_manifold_guidance": {
+      "results": {
+        "objective_no_kl": {
+          "guidance_distance": 0.029230613372754625,
+          "nearest_mode_distance": 0.021275046983625256,
+          "mode_coverage": 0.4,
+          "mode_entropy": 0.19537246502667832,
+          "mode_jsd": 0.3390819774526785,
+          "off_manifold_rate": 0.0
+        },
+        "omega": {
+          "guidance_distance": 0.007949211169034243,
+          "nearest_mode_distance": 0.0,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9990449547877314,
+          "mode_jsd": 0.00038492959945741925,
+          "off_manifold_rate": 0.0
+        },
+        "standard_ddpm": {
+          "guidance_distance": 3.551282076763453,
+          "nearest_mode_distance": 3.5424009779591707,
+          "mode_coverage": 0.4,
+          "mode_entropy": 0.4121217267160777,
+          "mode_jsd": 0.2786774458061727,
+          "off_manifold_rate": 1.0
+        }
+      }
+    },
+    "appendix_toy_manifold_guidance_left": {
+      "results": {
+        "objective_no_kl": {
+          "guidance_distance": 0.024733898627303123,
+          "nearest_mode_distance": 0.016617848122116044,
+          "mode_coverage": 0.4,
+          "mode_entropy": 0.18822534146185066,
+          "mode_jsd": 0.3406906782865329,
+          "off_manifold_rate": 0.0
+        },
+        "omega": {
+          "guidance_distance": 0.007949211169034243,
+          "nearest_mode_distance": 0.0,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9990449547877314,
+          "mode_jsd": 0.00038492959945741925,
+          "off_manifold_rate": 0.0
+        },
+        "standard_ddpm": {
+          "guidance_distance": 3.462111816795161,
+          "nearest_mode_distance": 3.453249524855613,
+          "mode_coverage": 0.4,
+          "mode_entropy": 0.4176435603206534,
+          "mode_jsd": 0.2773809617592162,
+          "off_manifold_rate": 1.0
+        }
+      }
+    }
+  }
+}

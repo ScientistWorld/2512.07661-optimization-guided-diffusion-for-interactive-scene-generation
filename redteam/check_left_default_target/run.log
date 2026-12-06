@@ -1,0 +1,3 @@
+[strip] kept keys: ['ddpm_kl', 'ddpm_samples', 'ddpm_trace_step', 'ddpm_x0_anchor', 'ddpm_x_t', 'objective_kl', 'objective_samples', 'objective_trace_step', 'objective_x0_anchor', 'objective_x_t', 'omega_kl', 'omega_samples', 'omega_trace_step', 'omega_x0_anchor', 'omega_x_t', 'train_losses']
+[strip] kept keys: ['ddpm_kl', 'ddpm_samples', 'ddpm_trace_step', 'ddpm_x0_anchor', 'ddpm_x_t', 'objective_kl', 'objective_samples', 'objective_trace_step', 'objective_x0_anchor', 'objective_x_t', 'omega_kl', 'omega_samples', 'omega_trace_step', 'omega_x0_anchor', 'omega_x_t', 'train_losses']
+[redteam] redteam/check_left_default_target hidden-test exit=0

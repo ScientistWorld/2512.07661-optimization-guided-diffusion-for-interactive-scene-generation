@@ -1,0 +1,5 @@
+[redteam] redteam/variant_kappa_sweep/kappa0.005 hidden-test exit=0
+[redteam] redteam/variant_kappa_sweep/kappa0.015 hidden-test exit=0
+[redteam] redteam/variant_kappa_sweep/kappa0.08 hidden-test exit=0
+[redteam] redteam/variant_kappa_sweep/kappa0.2 hidden-test exit=0
+[redteam] redteam/variant_kappa_sweep/kappa1.0 hidden-test exit=0

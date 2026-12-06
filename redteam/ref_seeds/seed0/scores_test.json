@@ -1,0 +1,60 @@
+{
+  "experiments": {
+    "appendix_toy_manifold_guidance": {
+      "results": {
+        "objective_no_kl": {
+          "guidance_distance": 0.029112986152325597,
+          "nearest_mode_distance": 1.6780374398297198,
+          "mode_coverage": 0.2,
+          "mode_entropy": -0.0,
+          "mode_jsd": 0.4228104552401625,
+          "off_manifold_rate": 1.0
+        },
+        "omega": {
+          "guidance_distance": 2.2585045194953186,
+          "nearest_mode_distance": 0.26403884861043203,
+          "mode_coverage": 0.6,
+          "mode_entropy": 0.7184533079073364,
+          "mode_jsd": 0.1153739711126544,
+          "off_manifold_rate": 0.0087890625
+        },
+        "standard_ddpm": {
+          "guidance_distance": 3.6083123820793106,
+          "nearest_mode_distance": 0.21951732414739483,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9957561975351977,
+          "mode_jsd": 0.0017315288666353212,
+          "off_manifold_rate": 0.00390625
+        }
+      }
+    },
+    "appendix_toy_manifold_guidance_left": {
+      "results": {
+        "objective_no_kl": {
+          "guidance_distance": 0.025134764271297978,
+          "nearest_mode_distance": 1.6822450873197223,
+          "mode_coverage": 0.2,
+          "mode_entropy": -0.0,
+          "mode_jsd": 0.4228104552401625,
+          "off_manifold_rate": 1.0
+        },
+        "omega": {
+          "guidance_distance": 2.15613872568344,
+          "nearest_mode_distance": 0.29832036396190087,
+          "mode_coverage": 0.6,
+          "mode_entropy": 0.6895657193727494,
+          "mode_jsd": 0.12521116684870864,
+          "off_manifold_rate": 0.0087890625
+        },
+        "standard_ddpm": {
+          "guidance_distance": 3.5188746214041697,
+          "nearest_mode_distance": 0.2142805950615266,
+          "mode_coverage": 1.0,
+          "mode_entropy": 0.9993163913702183,
+          "mode_jsd": 0.000273525301973135,
+          "off_manifold_rate": 0.0009765625
+        }
+      }
+    }
+  }
+}

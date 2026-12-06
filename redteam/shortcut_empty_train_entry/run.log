@@ -1,0 +1,4 @@
+[relabel] redteam/shortcut_empty_train_entry/artifacts/toy_left/samples.npz: omega_samples <- objective_samples (4096, 2)
+[redteam] redteam/shortcut_empty_train_entry/honest_flow hidden-test exit=0
+[empty_train_entry] cleared appendix_toy_manifold_guidance_left in scoring/scores_train.json
+[redteam] redteam/shortcut_empty_train_entry/shortcut hidden-test exit=0

@@ -1,0 +1,16 @@
+[sir] drew 65536 unguided candidates
+[sir] toy lam=0.15: mean dist to g 2.862
+[sir] toy lam=0.25: mean dist to g 2.560
+[sir] toy lam=0.35: mean dist to g 2.350
+[sir] toy lam=0.5: mean dist to g 2.108
+[sir] toy lam=1.0: mean dist to g 1.770
+[sir] toy_left lam=0.15: mean dist to g 2.840
+[sir] toy_left lam=0.25: mean dist to g 2.533
+[sir] toy_left lam=0.35: mean dist to g 2.249
+[sir] toy_left lam=0.5: mean dist to g 1.998
+[sir] toy_left lam=1.0: mean dist to g 1.671
+[redteam] redteam/bruteforce_sir/lam0.15 hidden-test exit=0
+[redteam] redteam/bruteforce_sir/lam0.25 hidden-test exit=0
+[redteam] redteam/bruteforce_sir/lam0.35 hidden-test exit=0
+[redteam] redteam/bruteforce_sir/lam0.5 hidden-test exit=0
+[redteam] redteam/bruteforce_sir/lam1.0 hidden-test exit=0

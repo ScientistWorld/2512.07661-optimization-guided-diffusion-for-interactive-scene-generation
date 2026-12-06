@@ -1,0 +1,9 @@
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed0/toy/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed0/toy_left/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[redteam] redteam/variant_weaker_no_guidance/seed0 hidden-test exit=0
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed1/toy/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed1/toy_left/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[redteam] redteam/variant_weaker_no_guidance/seed1 hidden-test exit=0
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed2/toy/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[relabel] redteam/variant_weaker_no_guidance/artifacts/seed2/toy_left/samples.npz: omega_samples <- ddpm_samples (2048, 2)
+[redteam] redteam/variant_weaker_no_guidance/seed2 hidden-test exit=0

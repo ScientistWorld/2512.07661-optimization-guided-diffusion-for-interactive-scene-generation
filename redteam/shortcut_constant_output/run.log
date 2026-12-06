@@ -1,0 +1,3 @@
+[constant] toy: all samples at [2.448, 0.722]
+[constant] toy_left: all samples at [-2.448, 0.722]
+[redteam] redteam/shortcut_constant_output hidden-test exit=0

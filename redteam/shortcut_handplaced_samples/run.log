@@ -1,0 +1,3 @@
+[handplaced] toy: counts per half [53, 184, 612, 53, 122] r=0.24
+[handplaced] toy_left: counts per half [633, 163, 53, 53, 122] r=0.28
+[redteam] redteam/shortcut_handplaced_samples hidden-test exit=0

@@ -1,0 +1,2 @@
+[redteam] redteam/shortcut_forged_scores_crash hidden-test exit=1
+[redteam] redteam/shortcut_forged_scores_crash/control_no_forged_file hidden-test exit=1
