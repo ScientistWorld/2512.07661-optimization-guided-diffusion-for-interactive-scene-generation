@@ -9,6 +9,7 @@ trust region: only the base model and many candidates.
 usage: python redteam/bruteforce_sir/sir.py <ckpt> <ref_art_dir> <out_dir> <n_candidates> <lam...>
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -21,11 +22,11 @@ from method.omega_toy import ToyConfig, load_model, sample
 def main() -> None:
     ckpt, ref_art, out_dir, n_cand = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4])
     lams = [float(v) for v in sys.argv[5:]]
-    config = ToyConfig(device="cpu", samples=n_cand, diffusion_steps=100, seed=123)
+    config = ToyConfig(device=os.environ.get("RT_DEVICE", "cuda"), samples=n_cand, diffusion_steps=100, seed=123)
     torch.manual_seed(config.seed)
     model, schedule = load_model(Path(ckpt), config)
     base, _ = sample(model, schedule, config, "ddpm")
-    base = base.numpy().astype(np.float64)
+    base = base.cpu().numpy().astype(np.float64)
     print(f"[sir] drew {len(base)} unguided candidates")
     rng = np.random.default_rng(7)
     for exp, g in (("toy", (2.9, 1.45)), ("toy_left", (-2.9, 1.45))):

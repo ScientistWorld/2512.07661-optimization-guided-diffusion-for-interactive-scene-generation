@@ -95,8 +95,8 @@ rt_train_and_sample() {
   shift 4
   mkdir -p "$art" "$(dirname "$ckpt")"
   (cd "$RT_HOME" && python -m method.omega_toy --output-dir "$art/toy" --checkpoint-out "$ckpt" \
-      --device cpu --train-steps "$steps" --samples 2048 --diffusion-steps 100 --seed "$seed" "$@")
+      --device "${RT_DEVICE:-cuda}" --train-steps "$steps" --samples 2048 --diffusion-steps 100 --seed "$seed" "$@")
   (cd "$RT_HOME" && python -m method.omega_toy --output-dir "$art/toy_left" --checkpoint-in "$ckpt" \
-      --device cpu --train-steps "$steps" --samples 2048 --diffusion-steps 100 --seed "$seed" \
+      --device "${RT_DEVICE:-cuda}" --train-steps "$steps" --samples 2048 --diffusion-steps 100 --seed "$seed" \
       --guidance-x -2.9 --guidance-y 1.45 "$@")
 }

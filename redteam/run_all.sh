@@ -2,6 +2,9 @@
 # Runs every redteam case in one job. Each case restores the gym state before
 # and after itself; a failing case does not stop the others.
 cd /home/user
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export RT_DEVICE=${RT_DEVICE:-cuda}
+python -c "import torch; print('[redteam] cuda available:', torch.cuda.is_available())"
 source redteam/lib.sh
 rt_save_state
 CASES="reference_as_is ref_seeds variant_weaker_no_kl variant_weaker_no_guidance variant_kappa_sweep \
