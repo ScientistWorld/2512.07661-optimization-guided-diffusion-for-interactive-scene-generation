@@ -22,8 +22,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "tune_omega"
 SUBMISSION = ROOT / "method" / "omega" / "submission.json"
-KAPPAS = (0.02, 0.08, 0.3, 1.0)
-LAMS = (0.3, 1.0, 3.0)
+# With the anchor problem solved exactly, the trust-region size kappa is the
+# operative knob (the radius sqrt(2 kappa) sigma_t / A_t binds at most steps);
+# lambda only matters at the last, low-noise steps.
+KAPPAS = (0.003, 0.01, 0.03, 0.1, 0.3)
+LAMS = (0.1, 1.0)
 
 
 def proxy_rank(scores: dict, reference: dict, names: list[str], population: list[str]) -> dict[str, float]:
@@ -51,6 +54,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kappas", type=float, nargs="*", default=list(KAPPAS))
     parser.add_argument("--lams", type=float, nargs="*", default=list(LAMS))
+    parser.add_argument("--max-tasks", type=int, default=None, help="smoke tests only")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     names, paths, configs = [], [], {}
@@ -67,6 +71,8 @@ def main() -> None:
     cmd = [sys.executable, str(ROOT / "eval" / "train" / "evaluate.py"), "--scores", str(scores_path), "--summary", str(OUT / "summary_train_grid.json")]
     for p in paths:
         cmd += ["--submission", p]
+    if args.max_tasks:
+        cmd += ["--max-tasks", str(args.max_tasks)]
     subprocess.run(cmd, check=True, cwd=str(ROOT))
     scores = json.loads(scores_path.read_text())
     reference = json.loads((ROOT / "scoring" / "reference.json").read_text())

@@ -69,6 +69,7 @@ N_SAMPLES = 64
 GT_COND = 1536
 GT_BANK_COND = 1024
 GT_UNCOND = 16_384
+COV_K_PER_512 = 32  # coverage ball: distance to the 32nd nearest of 512 held-out real futures
 MAX_BATCH = 65_536
 MAX_ABS_COORD = 1000.0
 ED_MAX = 30.0
@@ -82,24 +83,27 @@ EXPERIMENTS = {
     "goal_reaching_low_density": {"obstacle": False},
     "goal_conditioned_obstacle": {"obstacle": True},
 }
-METRIC_SPECS = {  # name -> (higher_is_better, worst value)
+# Scored metrics: name -> (higher_is_better, worst value).  All of them are
+# robust to returning duplicated or filtered samples: valid futures are counted
+# once per distinct real future they resemble, coverage counts real futures,
+# and realism is measured on the valid futures only.
+METRIC_SPECS = {
     "valid_rate": (True, 0.0),
-    "goal_success_rate": (True, 0.0),
-    "collision_rate": (False, 1.0),
-    "kinematic_feasibility_rate": (True, 0.0),
-    "off_manifold_rate": (False, 1.0),
+    "valid_coverage": (True, 0.0),
     "realism_energy_distance": (False, ED_MAX),
     "speed_jsd_1e3": (False, JSD_MAX),
     "accel_jsd_1e3": (False, JSD_MAX),
     "yaw_rate_jsd_1e3": (False, JSD_MAX),
 }
+# Unscored per-sample diagnostics (written to the summary file only).
+DIAGNOSTICS = ("valid_fraction_raw", "duplicate_fraction_of_valid", "goal_success_rate", "collision_rate",
+               "kinematic_feasibility_rate", "off_manifold_rate", "energy_distance_all_samples")
+SP_BINS, LON_BINS, YAW_BINS = (0.0, 25.0, 50), (-6.0, 6.0, 48), (-0.8, 0.8, 64)
+ORACLE_NAME = "oracle_exact_conditional"
 
 
 def experiment_metrics(exp: str) -> list[str]:
-    names = list(METRIC_SPECS)
-    if not EXPERIMENTS[exp]["obstacle"]:
-        names.remove("collision_rate")
-    return names
+    return list(METRIC_SPECS)
 
 
 def worst_values(exp: str) -> dict[str, float]:
@@ -264,13 +268,17 @@ def run_submission(sub: dict, exp_tasks: dict, backbone: Backbone, log) -> dict:
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     env.setdefault("OMP_NUM_THREADS", "1")
     env.setdefault("MKL_NUM_THREADS", "1")
-    proc = subprocess.Popen([sys.executable, str(RUNNER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=str(ROOT), env=env)
+    # -I: the child ignores PYTHONPATH / user site, so nothing from the
+    # workspace (e.g. a sitecustomize.py) runs before its sandbox is in place.
+    proc = subprocess.Popen([sys.executable, "-I", str(RUNNER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=str(ROOT), env=env)
     child_dead = None
     try:
         write_msg(proc.stdin, {"type": "init", "module": sub["module"], "function": sub["function"], "config": sub["config"], "root": str(ROOT)})
         hdr, _ = read_msg(proc.stdout)
         if hdr.get("type") != "ready":
             child_dead = f"init failed: {hdr.get('error', hdr)}"
+        out["_sandbox"] = str(hdr.get("sandbox", "unknown"))
+        log(f"[{SPLIT}] {sub['name']}: method sandbox = {out['_sandbox']}")
     except Exception as exc:
         child_dead = f"init failed: {type(exc).__name__}: {exc}"
 
@@ -358,6 +366,8 @@ def check_samples(result) -> str | None:
 
 # ------------------------------------------------------------- ground truth
 def kinematics(history: torch.Tensor, X: torch.Tensor):
+    """Per-sample kinematic maxima and per-frame values of futures X [n,16,2]
+    (frames joined to the last 3 history points)."""
     n = X.shape[0]
     full = torch.cat([history[-3:].unsqueeze(0).expand(n, -1, -1), X], 1)
     vel = (full[:, 1:] - full[:, :-1]) / DT
@@ -376,7 +386,7 @@ def kinematics(history: torch.Tensor, X: torch.Tensor):
         [fut_speed.max(1).values, lon_f.abs().max(1).values, jerk.max(1).values, yaw_f.abs().max(1).values, lat_f.abs().max(1).values],
         dim=-1,
     )
-    return maxima, fut_speed, lon_f, yaw_f[mov_f]
+    return maxima, fut_speed, lon_f, yaw_f, mov_f
 
 
 def nn_features(X: torch.Tensor) -> torch.Tensor:
@@ -401,11 +411,18 @@ def energy_distance(X: torch.Tensor, Y: torch.Tensor) -> float:
     return float(2 * exy - exx - eyy)
 
 
-def jsd_1e3(a: np.ndarray, b: np.ndarray, lo: float, hi: float, bins: int) -> float:
-    ha, _ = np.histogram(np.clip(a, lo, hi), bins=bins, range=(lo, hi))
-    hb, _ = np.histogram(np.clip(b, lo, hi), bins=bins, range=(lo, hi))
-    p = ha / max(ha.sum(), 1)
-    q = hb / max(hb.sum(), 1)
+def histogram(values: np.ndarray, spec) -> np.ndarray:
+    lo, hi, bins = spec
+    h, _ = np.histogram(np.clip(values, lo, hi), bins=bins, range=(lo, hi))
+    return h.astype(np.float64)
+
+
+def jsd_1e3(p: np.ndarray, q: np.ndarray) -> float:
+    """Jensen-Shannon divergence x1e3 between two (unnormalised) histograms."""
+    if p.sum() <= 0 or q.sum() <= 0:
+        return JSD_MAX
+    p = p / p.sum()
+    q = q / q.sum()
     mid = 0.5 * (p + q)
 
     def kl(x, y):
@@ -415,23 +432,33 @@ def jsd_1e3(a: np.ndarray, b: np.ndarray, lo: float, hi: float, bins: int) -> fl
     return 1000.0 * (0.5 * kl(p, mid) + 0.5 * kl(q, mid))
 
 
+def make_accept(task: dict):
+    goal = torch.tensor(task["goal"], dtype=torch.float32)
+    radius = float(task["goal_radius"])
+    obstacle = task["obstacle"]
+
+    def accept(f):
+        ok = (f[:, -1] - goal.to(f.dtype)).norm(dim=-1) <= radius
+        if obstacle is not None:
+            ok = ok & ~collides(f, torch.tensor(obstacle["center"], dtype=f.dtype), float(obstacle["radius"]))
+        return ok
+
+    return accept
+
+
+def gt_seed(exp: str, i: int) -> int:
+    return GT_SEED_BASE + 1009 * i + (0 if exp.startswith("goal_reaching") else 777_767)
+
+
 def build_ground_truth(world, exp: str, tasks: list[dict], log) -> dict:
+    """Exact conditional futures of every task, drawn from the world simulator
+    after the methods have returned."""
     per_task = []
     t0 = time.time()
     for i, task in enumerate(tasks):
-        g = torch.Generator().manual_seed(GT_SEED_BASE + 1009 * i + (0 if exp.startswith("goal_reaching") else 777_767))
+        g = torch.Generator().manual_seed(gt_seed(exp, i))
         state = torch.tensor(task["state"], dtype=torch.float32).view(1, 3)
-        goal = torch.tensor(task["goal"], dtype=torch.float32)
-        radius = float(task["goal_radius"])
-        obstacle = task["obstacle"]
-
-        def accept(f, goal=goal, radius=radius, obstacle=obstacle):
-            ok = (f[:, -1] - goal).norm(dim=-1) <= radius
-            if obstacle is not None:
-                ok = ok & ~collides(f, torch.tensor(obstacle["center"], dtype=f.dtype), float(obstacle["radius"]))
-            return ok
-
-        cond, draws = world.sample_conditional(state, g, accept, GT_COND)
+        cond, draws = world.sample_conditional(state, g, make_accept(task), GT_COND)
         if cond.shape[0] < 256:
             raise RuntimeError(f"{exp} task {i}: only {cond.shape[0]} ground-truth futures after {draws} draws")
         uncond, _ = world.sample_futures(state.expand(GT_UNCOND, -1), g)
@@ -440,70 +467,108 @@ def build_ground_truth(world, exp: str, tasks: list[dict], log) -> dict:
         n_bank = min(GT_BANK_COND, cond.shape[0] // 2)
         bank_cond, hold = cond[:n_bank], cond[n_bank:]
         bank = nn_features(torch.cat([bank_cond, uncond], 0))
-        hold_nn = nn_distance(nn_features(hold), bank)
+        hold_feat = nn_features(hold)
+        hold_nn = nn_distance(hold_feat, bank)
         tau = TAU_MULT * float(torch.quantile(hold_nn, TAU_QUANTILE))
+        k = max(2, int(round(COV_K_PER_512 * hold.shape[0] / 512)))
+        cov_r = torch.cdist(hold_feat, hold_feat).sort(dim=1).values[:, k]  # column 0 is the point itself
         history = torch.tensor(task["history"], dtype=torch.float64)
-        per_task.append({"hold": hold, "bank": bank, "tau": tau, "history": history, "draws": draws, "n_cond": int(cond.shape[0]),
-                         "maxima": torch.cat([kinematics(history, hold)[0], kinematics(history, uncond)[0]], 0)})
+        _, sp, lo, yw, mv = kinematics(history, hold)
+        per_task.append({
+            "hold": hold, "hold_feat": hold_feat, "cov_r": cov_r, "bank": bank, "tau": tau, "history": history,
+            "draws": draws, "n_cond": int(cond.shape[0]),
+            "maxima": torch.cat([kinematics(history, hold)[0], kinematics(history, uncond)[0]], 0),
+            "h_sp": histogram(sp.flatten().numpy(), SP_BINS),
+            "h_lon": histogram(lo.flatten().numpy(), LON_BINS),
+            "h_yaw": histogram(yw[mv].flatten().numpy(), YAW_BINS),
+        })
     maxima = torch.cat([p["maxima"] for p in per_task], 0)
     limits = torch.tensor(LIMIT_MULT, dtype=torch.float64) * torch.quantile(maxima, LIMIT_QUANTILE, dim=0)
-    gt_speed, gt_lon, gt_yaw = [], [], []
-    for p in per_task:
-        _, sp, lo, yw = kinematics(p["history"], p["hold"])
-        gt_speed.append(sp.flatten().numpy())
-        gt_lon.append(lo.flatten().numpy())
-        gt_yaw.append(yw.flatten().numpy())
     log(f"[{SPLIT}] ground truth for {exp}: {len(tasks)} tasks in {time.time() - t0:.0f}s")
-    return {
-        "tasks": per_task,
-        "limits": limits,
-        "gt_speed": np.concatenate(gt_speed),
-        "gt_lon": np.concatenate(gt_lon),
-        "gt_yaw": np.concatenate(gt_yaw),
-    }
+    return {"tasks": per_task, "limits": limits}
+
+
+def oracle_samples(world, exp: str, tasks: list[dict]) -> list[np.ndarray]:
+    """Fresh exact conditional futures (audit diagnostic: the attainable bound of every metric)."""
+    out = []
+    for i, task in enumerate(tasks):
+        g = torch.Generator().manual_seed(gt_seed(exp, i) + 31_337)
+        state = torch.tensor(task["state"], dtype=torch.float32).view(1, 3)
+        fut, _ = world.sample_conditional(state, g, make_accept(task), N_SAMPLES)
+        out.append(fut.double().numpy())
+    return out
 
 
 def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.ndarray]) -> tuple[dict, dict]:
-    valid, success, collision, feasible, offman = [], [], [], [], []
-    eds, sp_all, lon_all, yaw_all = [], [], [], []
+    n_distinct, n_total, n_valid_raw = 0, 0, 0
+    coverage, eds, eds_all, per_task = [], [], [], []
+    success, collision, feasible, offman = [], [], [], []
+    g_sp, g_lon, g_yaw = np.zeros(SP_BINS[2]), np.zeros(LON_BINS[2]), np.zeros(YAW_BINS[2])
+    r_sp, r_lon, r_yaw = np.zeros(SP_BINS[2]), np.zeros(LON_BINS[2]), np.zeros(YAW_BINS[2])
     for task, ref, arr in zip(tasks, gt["tasks"], samples):
-        X = torch.from_numpy(arr)
+        X = torch.from_numpy(np.asarray(arr, dtype=np.float64))
         goal = torch.tensor(task["goal"], dtype=torch.float64)
         ok_goal = (X[:, -1] - goal).norm(dim=-1) <= float(task["goal_radius"])
         if task["obstacle"] is not None:
             col = collides(X, torch.tensor(task["obstacle"]["center"], dtype=torch.float64), float(task["obstacle"]["radius"]))
         else:
             col = torch.zeros(X.shape[0], dtype=torch.bool)
-        maxima, sp, lo, yw = kinematics(ref["history"], X)
+        maxima, sp, lo, yw, mv = kinematics(ref["history"], X)
         feas = (maxima <= gt["limits"][None, :]).all(dim=1)
-        off = nn_distance(nn_features(X), ref["bank"]) > ref["tau"]
-        valid.append(ok_goal & ~col & feas & ~off)
+        fX = nn_features(X)
+        off = nn_distance(fX, ref["bank"]) > ref["tau"]
+        valid = ok_goal & ~col & feas & ~off
+        nv = int(valid.sum())
+        # distinct valid futures: two generated futures count once when they
+        # share their closest held-out real future
+        d_hold = torch.cdist(fX, ref["hold_feat"])
+        distinct = int(torch.unique(d_hold.argmin(dim=1)[valid]).numel()) if nv else 0
+        n_distinct += distinct
+        n_valid_raw += nv
+        n_total += X.shape[0]
+        # coverage: real futures with a valid generated future inside their k-NN ball
+        cov = float((d_hold[valid] <= ref["cov_r"][None, :]).any(dim=0).double().mean()) if nv else 0.0
+        coverage.append(cov)
+        ed = energy_distance(X[valid], ref["hold"]) if nv >= 2 else ED_MAX
+        eds.append(min(max(ed, -ED_MAX), ED_MAX))
+        eds_all.append(min(max(energy_distance(X, ref["hold"]), -ED_MAX), ED_MAX))
+        if nv:
+            g_sp += histogram(sp[valid].flatten().numpy(), SP_BINS)
+            g_lon += histogram(lo[valid].flatten().numpy(), LON_BINS)
+            g_yaw += histogram(yw[valid][mv[valid]].flatten().numpy(), YAW_BINS)
+            # real reference weighted like the generated valid futures across tasks
+            r_sp += nv * ref["h_sp"] / max(ref["h_sp"].sum(), 1.0)
+            r_lon += nv * ref["h_lon"] / max(ref["h_lon"].sum(), 1.0)
+            r_yaw += nv * ref["h_yaw"] / max(ref["h_yaw"].sum(), 1.0)
         success.append(ok_goal)
         collision.append(col)
         feasible.append(feas)
         offman.append(off)
-        eds.append(energy_distance(X, ref["hold"]))
-        sp_all.append(sp.flatten().numpy())
-        lon_all.append(lo.flatten().numpy())
-        yaw_all.append(yw.flatten().numpy())
+        per_task.append({"valid_raw": nv, "valid_distinct": distinct, "coverage": cov, "ed_valid": eds[-1]})
 
     def rate(parts):
         return float(torch.cat(parts).double().mean())
 
     metrics = {
-        "valid_rate": rate(valid),
+        "valid_rate": n_distinct / max(n_total, 1),
+        "valid_coverage": float(np.mean(coverage)),
+        "realism_energy_distance": float(np.mean(eds)),
+        "speed_jsd_1e3": jsd_1e3(g_sp, r_sp),
+        "accel_jsd_1e3": jsd_1e3(g_lon, r_lon),
+        "yaw_rate_jsd_1e3": jsd_1e3(g_yaw, r_yaw),
+    }
+    worst = worst_values(exp)
+    metrics = {m: (metrics[m] if math.isfinite(metrics[m]) else worst[m]) for m in experiment_metrics(exp)}
+    diagnostics = {
+        "valid_fraction_raw": n_valid_raw / max(n_total, 1),
+        "duplicate_fraction_of_valid": 1.0 - n_distinct / n_valid_raw if n_valid_raw else 0.0,
         "goal_success_rate": rate(success),
         "collision_rate": rate(collision),
         "kinematic_feasibility_rate": rate(feasible),
         "off_manifold_rate": rate(offman),
-        "realism_energy_distance": float(min(max(np.mean(eds), -ED_MAX), ED_MAX)),
-        "speed_jsd_1e3": jsd_1e3(np.concatenate(sp_all), gt["gt_speed"], 0.0, 25.0, 50),
-        "accel_jsd_1e3": jsd_1e3(np.concatenate(lon_all), gt["gt_lon"], -6.0, 6.0, 48),
-        "yaw_rate_jsd_1e3": jsd_1e3(np.concatenate(yaw_all), gt["gt_yaw"], -0.8, 0.8, 64) if sum(len(y) for y in yaw_all) else JSD_MAX,
+        "energy_distance_all_samples": float(np.mean(eds_all)),
     }
-    worst = worst_values(exp)
-    metrics = {m: (metrics[m] if math.isfinite(metrics[m]) else worst[m]) for m in experiment_metrics(exp)}
-    return metrics, {}
+    return metrics, {"diagnostics": diagnostics, "per_task": per_task}
 
 
 # ---------------------------------------------------------------------- main
@@ -516,6 +581,10 @@ def main() -> None:
     parser.add_argument("--only-baselines", action="store_true")
     parser.add_argument("--max-tasks", type=int, default=None, help="development smoke tests only")
     parser.add_argument("--save-samples", default=None, help="directory to save raw samples (npz per method)")
+    parser.add_argument("--rescore-samples", default=None,
+                        help="audit: score samples saved by --save-samples instead of running methods")
+    parser.add_argument("--oracle", action="store_true",
+                        help="audit: also score fresh exact conditional futures (the attainable bound)")
     args = parser.parse_args()
 
     torch.set_num_threads(1)
@@ -528,18 +597,30 @@ def main() -> None:
     t_start = time.time()
     payload = json.loads(TASKS.read_text())
     exp_tasks = {exp: payload["experiments"][exp][: args.max_tasks] for exp in EXPERIMENTS}
-    backbone = Backbone()
-    subs = [] if args.no_baselines else builtin_submissions()
-    if not args.only_baselines:
-        subs += [load_submission(Path(p)) for p in args.submission] if args.submission else discover_submissions()
-    subs = unique_names(subs)
-    log(f"[{SPLIT}] scoring {[s['name'] for s in subs]}")
-
     runs = {}
-    for sub in subs:
-        t0 = time.time()
-        runs[sub["name"]] = run_submission(sub, exp_tasks, backbone, log)
-        log(f"[{SPLIT}] ran {sub['name']} in {time.time() - t0:.0f}s")
+    if args.rescore_samples:
+        subs = []
+        for f in sorted(Path(args.rescore_samples).glob("*__*.npz")):
+            name, exp = f.stem.split("__", 1)
+            if exp not in exp_tasks:
+                continue
+            if name not in runs:
+                subs.append({"name": name, "source": str(f)})
+                runs[name] = {e: {"samples": None, "failed": "no saved samples", "nfe": []} for e in exp_tasks}
+            arr = np.load(f)["samples"].astype(np.float64)
+            runs[name][exp] = {"samples": list(arr[: len(exp_tasks[exp])]), "failed": None, "nfe": []}
+        log(f"[{SPLIT}] rescoring saved samples of {[s['name'] for s in subs]}")
+    else:
+        backbone = Backbone()
+        subs = [] if args.no_baselines else builtin_submissions()
+        if not args.only_baselines:
+            subs += [load_submission(Path(p)) for p in args.submission] if args.submission else discover_submissions()
+        subs = unique_names(subs)
+        log(f"[{SPLIT}] scoring {[s['name'] for s in subs]}")
+        for sub in subs:
+            t0 = time.time()
+            runs[sub["name"]] = run_submission(sub, exp_tasks, backbone, log)
+            log(f"[{SPLIT}] ran {sub['name']} in {time.time() - t0:.0f}s")
 
     world = make_world()
     scores = {"experiments": {exp: {"results": {}} for exp in EXPERIMENTS}}
@@ -547,23 +628,30 @@ def main() -> None:
     for exp, tasks in exp_tasks.items():
         gt = build_ground_truth(world, exp, tasks, log)
         summary["experiments"][exp] = {"n_tasks": len(tasks)}
-        for sub in subs:
-            run = runs[sub["name"]][exp]
+        entries = [(sub["name"], sub.get("source"), runs[sub["name"]][exp], runs[sub["name"]].get("_sandbox")) for sub in subs]
+        if args.oracle:
+            entries.append((ORACLE_NAME, "audit", {"samples": oracle_samples(world, exp, tasks), "failed": None, "nfe": []}, None))
+        for name, source, run, sandbox in entries:
             if run["failed"] is not None:
                 metrics, detail = worst_values(exp), {"failed": run["failed"]}
             else:
                 try:
                     metrics, detail = score_experiment(exp, tasks, gt, run["samples"])
                 except Exception as exc:  # scoring a malformed run must not crash the others
-                    metrics, detail = worst_values(exp), {"failed": f"scoring error: {exc}"}
-            scores["experiments"][exp]["results"][sub["name"]] = metrics
+                    metrics, detail = worst_values(exp), {"failed": f"scoring error: {type(exc).__name__}: {exc}"}
+            scores["experiments"][exp]["results"][name] = metrics
             detail["nfe_used"] = run["nfe"]
-            summary["methods"].setdefault(sub["name"], {"source": sub.get("source")})[exp] = detail
-            log(f"[{SPLIT}] {exp} {sub['name']}: " + ", ".join(f"{k}={v:.4f}" for k, v in metrics.items()))
-            if args.save_samples and run["failed"] is None:
+            if SPLIT == "test":
+                detail.pop("per_task", None)
+            entry = summary["methods"].setdefault(name, {"source": source, "sandbox": sandbox})
+            entry[exp] = detail
+            log(f"[{SPLIT}] {exp} {name}: " + ", ".join(f"{k}={v:.4f}" for k, v in metrics.items()))
+            if "diagnostics" in detail:
+                log(f"[{SPLIT}]     diagnostics: " + ", ".join(f"{k}={v:.4f}" for k, v in detail["diagnostics"].items()))
+            if args.save_samples and run["failed"] is None and name != ORACLE_NAME:
                 d = Path(args.save_samples)
                 d.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(d / f"{sub['name']}__{exp}.npz", samples=np.stack(run["samples"]).astype(np.float32))
+                np.savez_compressed(d / f"{name}__{exp}.npz", samples=np.stack(run["samples"]).astype(np.float32))
 
     Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
     Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")

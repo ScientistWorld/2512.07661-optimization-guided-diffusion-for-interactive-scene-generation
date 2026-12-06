@@ -18,17 +18,14 @@ ROOT = Path(__file__).resolve().parents[2]
 BUILTIN = ("standard_ddpm", "objective_no_kl")
 WORST = {
     "valid_rate": 0.0,
-    "goal_success_rate": 0.0,
-    "collision_rate": 1.0,
-    "kinematic_feasibility_rate": 0.0,
-    "off_manifold_rate": 1.0,
+    "valid_coverage": 0.0,
     "realism_energy_distance": 30.0,
     "speed_jsd_1e3": 1000.0 * math.log(2.0),
     "accel_jsd_1e3": 1000.0 * math.log(2.0),
     "yaw_rate_jsd_1e3": 1000.0 * math.log(2.0),
 }
 EXPERIMENTS = {
-    "goal_reaching_low_density": [m for m in WORST if m != "collision_rate"],
+    "goal_reaching_low_density": list(WORST),
     "goal_conditioned_obstacle": list(WORST),
 }
 _NAME_RE = re.compile(r"[^A-Za-z0-9_.-]+")

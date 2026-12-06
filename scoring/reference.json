@@ -1,850 +1,804 @@
 {
-  "experiments": {
-    "goal_reaching_low_density": {
-      "description": "Guide a frozen trajectory diffusion model so that its 8 s futures reach a goal region that has low probability under the model given the observed history (Appendix B's low-density guidance point, in trajectory space), while staying realistic. Ideal output: exact samples of the data distribution conditioned on reaching the goal.",
-      "weight": 0.4,
-      "primary_metric": "valid_rate",
-      "notes": "Scaled-down substitute for the paper's nuPlan/Waymo scene generation: single-vehicle 8 s futures from a procedural world, a small frozen DDPM backbone, and exact ground-truth conditional futures for scoring. The paper's own tables are not on this scale; they are kept unchanged under the top-level key _paper_reported. Values under results are this gym's reference measurements on the hidden test split (no published numbers exist for this setting).",
-      "metrics": {
-        "valid_rate": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of generated futures that are valid: reach the goal region, do not hit the obstacle, stay within the kinematic limits of real trajectories, and lie on the data manifold (scene valid rate analogue)."
-        },
-        "goal_success_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.6,
-          "description": "Fraction of generated futures whose final position lies within the goal radius (controllability)."
-        },
-        "kinematic_feasibility_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.4,
-          "description": "Fraction of generated futures whose speed, longitudinal acceleration, jerk, yaw rate and lateral acceleration (including the junction with the observed history) stay within limits calibrated on ground-truth trajectories."
-        },
-        "off_manifold_rate": {
-          "higher_is_better": false,
-          "coefficient": -0.6,
-          "description": "Fraction of generated futures farther from every ground-truth future of the same history than the calibrated manifold threshold (position and motion features)."
-        },
-        "realism_energy_distance": {
-          "higher_is_better": false,
-          "coefficient": -0.8,
-          "description": "Energy distance (metres) between the generated futures and exact samples of the ground-truth conditional distribution given the history and the task constraints; 0 means the target distribution is matched."
-        },
-        "speed_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) between generated and ground-truth conditional per-frame speed distributions (paper's Spd. JSD)."
-        },
-        "accel_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) of per-frame longitudinal acceleration distributions."
-        },
-        "yaw_rate_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) of per-frame yaw-rate distributions (heading-change realism)."
-        }
-      },
-      "results": {
-        "omega": {
-          "type": "proposed",
-          "valid_rate": 0.4,
-          "goal_success_rate": 0.7,
-          "kinematic_feasibility_rate": 0.9,
-          "off_manifold_rate": 0.2,
-          "realism_energy_distance": 2.0,
-          "speed_jsd_1e3": 30.0,
-          "accel_jsd_1e3": 30.0,
-          "yaw_rate_jsd_1e3": 30.0
-        },
-        "standard_ddpm": {
-          "type": "baseline",
-          "valid_rate": 0.01,
-          "goal_success_rate": 0.02,
-          "kinematic_feasibility_rate": 0.9,
-          "off_manifold_rate": 0.1,
-          "realism_energy_distance": 6.0,
-          "speed_jsd_1e3": 60.0,
-          "accel_jsd_1e3": 40.0,
-          "yaw_rate_jsd_1e3": 60.0
-        },
-        "objective_no_kl": {
-          "type": "baseline",
-          "valid_rate": 0.05,
-          "goal_success_rate": 1.0,
-          "kinematic_feasibility_rate": 0.3,
-          "off_manifold_rate": 0.9,
-          "realism_energy_distance": 4.0,
-          "speed_jsd_1e3": 100.0,
-          "accel_jsd_1e3": 100.0,
-          "yaw_rate_jsd_1e3": 100.0
-        }
-      }
+ "experiments": {
+  "goal_reaching_low_density": {
+   "description": "Guide a frozen trajectory diffusion model so that its 8 s futures reach a goal region that has low probability under the model given the observed history (Appendix B's low-density guidance point, in trajectory space), while staying realistic. Ideal output: exact samples of the data distribution conditioned on reaching the goal.",
+   "weight": 0.4,
+   "primary_metric": "valid_rate",
+   "notes": "Scaled-down substitute for the paper's nuPlan/Waymo scene generation: single-vehicle 8 s futures from a procedural world, a small frozen DDPM backbone, and exact ground-truth conditional futures for scoring. The paper's own tables are not on this scale; they are kept unchanged under the top-level key _paper_reported. Values under results are this gym's reference measurements on the hidden test split (no published numbers exist for this setting).",
+   "metrics": {
+    "valid_rate": {
+     "higher_is_better": true,
+     "coefficient": 1.0,
+     "description": "Distinct valid futures per requested future (64 per task): a future is valid when it reaches the goal region, does not enter the obstacle, stays within the kinematic limits of real trajectories and lies on the data manifold; futures that share their closest held-out real constrained future count once (duplicates and near-copies add nothing). Scene-valid-rate analogue; exact conditional samples reach about 0.9."
     },
-    "goal_conditioned_obstacle": {
-      "description": "Goal-conditioned controllability with a safety constraint (paper Table 2 analogue): futures must reach a low-probability goal region and avoid an obstacle on the way while staying realistic. Ideal output: exact samples of the data distribution conditioned on reaching the goal without collision.",
-      "weight": 0.6,
-      "primary_metric": "valid_rate",
-      "notes": "Scaled-down substitute for the paper's nuPlan/Waymo scene generation: single-vehicle 8 s futures from a procedural world, a small frozen DDPM backbone, and exact ground-truth conditional futures for scoring. The paper's own tables are not on this scale; they are kept unchanged under the top-level key _paper_reported. Values under results are this gym's reference measurements on the hidden test split (no published numbers exist for this setting).",
-      "metrics": {
-        "valid_rate": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of generated futures that are valid: reach the goal region, do not hit the obstacle, stay within the kinematic limits of real trajectories, and lie on the data manifold (scene valid rate analogue)."
-        },
-        "goal_success_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.6,
-          "description": "Fraction of generated futures whose final position lies within the goal radius (controllability)."
-        },
-        "collision_rate": {
-          "higher_is_better": false,
-          "coefficient": -0.6,
-          "description": "Fraction of generated futures whose path intersects the obstacle (safety constraint)."
-        },
-        "kinematic_feasibility_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.4,
-          "description": "Fraction of generated futures whose speed, longitudinal acceleration, jerk, yaw rate and lateral acceleration (including the junction with the observed history) stay within limits calibrated on ground-truth trajectories."
-        },
-        "off_manifold_rate": {
-          "higher_is_better": false,
-          "coefficient": -0.6,
-          "description": "Fraction of generated futures farther from every ground-truth future of the same history than the calibrated manifold threshold (position and motion features)."
-        },
-        "realism_energy_distance": {
-          "higher_is_better": false,
-          "coefficient": -0.8,
-          "description": "Energy distance (metres) between the generated futures and exact samples of the ground-truth conditional distribution given the history and the task constraints; 0 means the target distribution is matched."
-        },
-        "speed_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) between generated and ground-truth conditional per-frame speed distributions (paper's Spd. JSD)."
-        },
-        "accel_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) of per-frame longitudinal acceleration distributions."
-        },
-        "yaw_rate_jsd_1e3": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Jensen-Shannon divergence (x1e3) of per-frame yaw-rate distributions (heading-change realism)."
-        }
-      },
-      "results": {
-        "omega": {
-          "type": "proposed",
-          "valid_rate": 0.4,
-          "goal_success_rate": 0.7,
-          "collision_rate": 0.05,
-          "kinematic_feasibility_rate": 0.9,
-          "off_manifold_rate": 0.2,
-          "realism_energy_distance": 2.0,
-          "speed_jsd_1e3": 30.0,
-          "accel_jsd_1e3": 30.0,
-          "yaw_rate_jsd_1e3": 30.0
-        },
-        "standard_ddpm": {
-          "type": "baseline",
-          "valid_rate": 0.01,
-          "goal_success_rate": 0.02,
-          "collision_rate": 0.4,
-          "kinematic_feasibility_rate": 0.9,
-          "off_manifold_rate": 0.1,
-          "realism_energy_distance": 6.0,
-          "speed_jsd_1e3": 60.0,
-          "accel_jsd_1e3": 40.0,
-          "yaw_rate_jsd_1e3": 60.0
-        },
-        "objective_no_kl": {
-          "type": "baseline",
-          "valid_rate": 0.05,
-          "goal_success_rate": 1.0,
-          "collision_rate": 0.0,
-          "kinematic_feasibility_rate": 0.3,
-          "off_manifold_rate": 0.9,
-          "realism_energy_distance": 4.0,
-          "speed_jsd_1e3": 100.0,
-          "accel_jsd_1e3": 100.0,
-          "yaw_rate_jsd_1e3": 100.0
-        }
-      }
+    "valid_coverage": {
+     "higher_is_better": true,
+     "coefficient": 0.8,
+     "description": "Fraction of 512 held-out real constrained futures per task that have a valid generated future within their 32-nearest-neighbour radius (recall / diversity of the valid futures; collapsing onto a few futures scores low). Exact conditional samples reach about 0.95."
+    },
+    "realism_energy_distance": {
+     "higher_is_better": false,
+     "coefficient": 0.4,
+     "description": "Energy distance (m) between the valid generated futures of a task and its real constrained futures, averaged over tasks; a task with fewer than two valid futures counts as 30 (the worst value). 0 = distribution matched."
+    },
+    "speed_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame speeds of the valid generated futures and of real constrained futures of the same tasks (Table 1 Spd. analogue)."
+    },
+    "accel_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame longitudinal accelerations of the valid generated futures and of real constrained futures of the same tasks."
+    },
+    "yaw_rate_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame yaw rates of the valid generated futures and of real constrained futures of the same tasks (heading-realism analogue of A-Dev.)."
     }
+   },
+   "results": {
+    "omega": {
+     "type": "proposed",
+     "valid_rate": 0.4,
+     "realism_energy_distance": 2.0,
+     "speed_jsd_1e3": 30.0,
+     "accel_jsd_1e3": 30.0,
+     "yaw_rate_jsd_1e3": 30.0
+    },
+    "standard_ddpm": {
+     "type": "baseline",
+     "valid_rate": 0.01,
+     "realism_energy_distance": 6.0,
+     "speed_jsd_1e3": 60.0,
+     "accel_jsd_1e3": 40.0,
+     "yaw_rate_jsd_1e3": 60.0
+    },
+    "objective_no_kl": {
+     "type": "baseline",
+     "valid_rate": 0.05,
+     "realism_energy_distance": 4.0,
+     "speed_jsd_1e3": 100.0,
+     "accel_jsd_1e3": 100.0,
+     "yaw_rate_jsd_1e3": 100.0
+    }
+   }
   },
-  "_paper_reported": {
-    "note": "Numbers reported in the paper (Tables 1-3 and Fig. 5, nuPlan/Waymo with the Nexus backbone), unchanged. They are not on the scale of this gym's scored experiments and are not targets the gym must match.",
-    "experiments": {
-      "free_exploration_nuplan": {
-        "description": "Free-exploration scene generation on nuPlan validation scenarios. Primary benefit is scene validity; constraints track realism and physical plausibility from Table 1.",
-        "weight": 0.297,
-        "primary_metric": "valid_rate_scene_pct",
-        "metrics": {
-          "n_dist_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
-          },
-          "l_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
-          },
-          "a_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
-          },
-          "speed_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
-          },
-          "collision_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
-          },
-          "collision_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.7,
-            "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
-          },
-          "offroad_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
-          },
-          "offroad_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.5,
-            "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_agent_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.3,
-            "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
-          },
-          "kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
-          },
-          "valid_rate_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 1.0,
-            "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
-          }
-        },
-        "results": {
-          "oracle": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.0,
-            "l_dev_jsd_1e3": 0.0,
-            "a_dev_jsd_1e3": 0.0,
-            "speed_jsd_1e3": 0.0,
-            "collision_rate_agent_pct": 0.38,
-            "collision_rate_scene_pct": 13.62,
-            "offroad_rate_agent_pct": 0.0,
-            "offroad_rate_scene_pct": 0.0,
-            "kinematic_feasibility_agent_pct": 97.4,
-            "kinematic_feasibility_scene_pct": 81.22,
-            "valid_rate_scene_pct": 71.67
-          },
-          "diffusion_policy": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.701,
-            "l_dev_jsd_1e3": 0.056,
-            "a_dev_jsd_1e3": 0.423,
-            "speed_jsd_1e3": 0.369,
-            "collision_rate_agent_pct": 1.19,
-            "collision_rate_scene_pct": 36.58,
-            "offroad_rate_agent_pct": 4.37,
-            "offroad_rate_scene_pct": 39.47,
-            "kinematic_feasibility_agent_pct": 98.46,
-            "kinematic_feasibility_scene_pct": 87.18,
-            "valid_rate_scene_pct": 34.49
-          },
-          "scenediffuser": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.933,
-            "l_dev_jsd_1e3": 0.046,
-            "a_dev_jsd_1e3": 0.395,
-            "speed_jsd_1e3": 0.234,
-            "collision_rate_agent_pct": 1.19,
-            "collision_rate_scene_pct": 37.8,
-            "offroad_rate_agent_pct": 4.84,
-            "offroad_rate_scene_pct": 41.68,
-            "kinematic_feasibility_agent_pct": 98.48,
-            "kinematic_feasibility_scene_pct": 86.96,
-            "valid_rate_scene_pct": 33.27
-          },
-          "nexus": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 1.162,
-            "l_dev_jsd_1e3": 0.041,
-            "a_dev_jsd_1e3": 0.461,
-            "speed_jsd_1e3": 1.018,
-            "collision_rate_agent_pct": 1.41,
-            "collision_rate_scene_pct": 43.12,
-            "offroad_rate_agent_pct": 4.7,
-            "offroad_rate_scene_pct": 40.13,
-            "kinematic_feasibility_agent_pct": 98.72,
-            "kinematic_feasibility_scene_pct": 88.63,
-            "valid_rate_scene_pct": 32.35
-          },
-          "nexus_omega": {
-            "type": "proposed",
-            "n_dist_jsd_1e3": 0.203,
-            "l_dev_jsd_1e3": 0.025,
-            "a_dev_jsd_1e3": 0.081,
-            "speed_jsd_1e3": 0.333,
-            "collision_rate_agent_pct": 0.19,
-            "collision_rate_scene_pct": 17.36,
-            "offroad_rate_agent_pct": 0.91,
-            "offroad_rate_scene_pct": 10.39,
-            "kinematic_feasibility_agent_pct": 99.19,
-            "kinematic_feasibility_scene_pct": 91.91,
-            "valid_rate_scene_pct": 72.27
-          }
-        }
-      },
-      "zero_shot_waymo": {
-        "description": "Zero-shot free-exploration evaluation on Waymo Motion scenarios with no retraining. Values are from Table 1.",
-        "weight": 0.198,
-        "primary_metric": "valid_rate_scene_pct",
-        "metrics": {
-          "n_dist_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
-          },
-          "l_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
-          },
-          "a_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
-          },
-          "speed_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
-          },
-          "collision_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.7,
-            "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
-          },
-          "offroad_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.5,
-            "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
-          },
-          "valid_rate_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 1.0,
-            "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
-          },
-          "collision_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
-          },
-          "offroad_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_agent_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.2,
-            "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
-          }
-        },
-        "results": {
-          "oracle": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.0,
-            "l_dev_jsd_1e3": 0.0,
-            "a_dev_jsd_1e3": 0.0,
-            "speed_jsd_1e3": 0.0,
-            "collision_rate_agent_pct": 0.22,
-            "collision_rate_scene_pct": 7.47,
-            "offroad_rate_agent_pct": 0.0,
-            "offroad_rate_scene_pct": 0.0,
-            "kinematic_feasibility_agent_pct": 99.77,
-            "kinematic_feasibility_scene_pct": 96.33,
-            "valid_rate_scene_pct": 89.33
-          },
-          "diffusion_policy": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.034,
-            "l_dev_jsd_1e3": 0.026,
-            "a_dev_jsd_1e3": 0.081,
-            "speed_jsd_1e3": 0.229,
-            "collision_rate_agent_pct": 0.35,
-            "collision_rate_scene_pct": 19.23,
-            "offroad_rate_agent_pct": 1.04,
-            "offroad_rate_scene_pct": 11.35,
-            "kinematic_feasibility_agent_pct": 98.86,
-            "kinematic_feasibility_scene_pct": 86.74,
-            "valid_rate_scene_pct": 64.55
-          },
-          "scenediffuser": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.077,
-            "l_dev_jsd_1e3": 0.022,
-            "a_dev_jsd_1e3": 0.148,
-            "speed_jsd_1e3": 0.249,
-            "collision_rate_agent_pct": 0.39,
-            "collision_rate_scene_pct": 22.94,
-            "offroad_rate_agent_pct": 1.22,
-            "offroad_rate_scene_pct": 12.18,
-            "kinematic_feasibility_agent_pct": 98.81,
-            "kinematic_feasibility_scene_pct": 86.57,
-            "valid_rate_scene_pct": 61.01
-          },
-          "nexus": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.081,
-            "l_dev_jsd_1e3": 0.022,
-            "a_dev_jsd_1e3": 0.154,
-            "speed_jsd_1e3": 0.251,
-            "collision_rate_agent_pct": 0.38,
-            "collision_rate_scene_pct": 22.65,
-            "offroad_rate_agent_pct": 1.23,
-            "offroad_rate_scene_pct": 12.3,
-            "kinematic_feasibility_agent_pct": 98.76,
-            "kinematic_feasibility_scene_pct": 86.08,
-            "valid_rate_scene_pct": 61.71
-          },
-          "nexus_omega": {
-            "type": "proposed",
-            "n_dist_jsd_1e3": 0.019,
-            "l_dev_jsd_1e3": 0.015,
-            "a_dev_jsd_1e3": 0.05,
-            "speed_jsd_1e3": 0.198,
-            "collision_rate_agent_pct": 0.18,
-            "collision_rate_scene_pct": 11.43,
-            "offroad_rate_agent_pct": 0.37,
-            "offroad_rate_scene_pct": 4.32,
-            "kinematic_feasibility_agent_pct": 99.4,
-            "kinematic_feasibility_scene_pct": 92.65,
-            "valid_rate_scene_pct": 81.95
-          }
-        }
-      },
-      "goal_conditioned_controllability": {
-        "description": "Goal-conditioned controllability on 100 nuPlan cases. Main-paper Table 2 reports selected metrics; Table A1 reports the full metric set.",
-        "weight": 0.198,
-        "primary_metric": "goal_success_pct",
-        "metrics": {
-          "l_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
-          },
-          "speed_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
-          },
-          "goal_distance": {
-            "higher_is_better": false,
-            "coefficient": -0.8,
-            "description": "Mean terminal ego distance to the requested goal; lower values reward controllability rather than merely valid but irrelevant scenes."
-          },
-          "goal_success_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.8,
-            "description": "Percentage of generated scenes whose terminal ego state reaches the requested goal tolerance; higher values reward controllability."
-          },
-          "mean_kinematic_residual": {
-            "higher_is_better": false,
-            "coefficient": -0.3,
-            "description": "Mean one-step kinematic residual across generated trajectories; lower values catch smoothness and dynamics shortcuts below the binary threshold."
-          },
-          "strict_kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of generated scenes satisfying a stricter one-step kinematic residual threshold calibrated for the scaled synthetic split; higher values reward physically plausible motion without binary-threshold saturation."
-          },
-          "strict_kinematic_feasibility_agent_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.2,
-            "description": "Percentage of generated agents satisfying the stricter scaled-synthetic kinematic residual threshold; higher values penalize agent-level dynamics shortcuts."
-          },
-          "strict_valid_rate_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.6,
-            "description": "Percentage of generated scenes passing collision, off-road, and strict kinematic checks; higher values measure validity under a non-saturated dynamics constraint."
-          },
-          "collision_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.7,
-            "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
-          },
-          "offroad_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": 0.0,
-            "description": "Percentage of generated scenes with any off-road agent. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero; lateral-deviation JSD carries the scored road-position signal."
-          },
-          "kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.0,
-            "description": "Percentage of generated scenes satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_scene_pct carries the scored binary dynamics signal."
-          },
-          "valid_rate_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 1.0,
-            "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
-          },
-          "n_dist_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
-          },
-          "a_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
-          },
-          "collision_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
-          },
-          "offroad_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": 0.0,
-            "description": "Percentage of generated agents leaving the drivable region. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero."
-          },
-          "kinematic_feasibility_agent_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.0,
-            "description": "Percentage of generated agents satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_agent_pct carries the scored agent-level dynamics signal."
-          }
-        },
-        "results": {
-          "diffusion_policy": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.382,
-            "l_dev_jsd_1e3": 0.706,
-            "a_dev_jsd_1e3": 0.047,
-            "speed_jsd_1e3": 73.245,
-            "collision_rate_agent_pct": 0.81,
-            "collision_rate_scene_pct": 40.0,
-            "offroad_rate_agent_pct": 3.71,
-            "offroad_rate_scene_pct": 46.0,
-            "kinematic_feasibility_agent_pct": 96.32,
-            "kinematic_feasibility_scene_pct": 58.0,
-            "valid_rate_scene_pct": 20.0
-          },
-          "scenediffuser": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.526,
-            "l_dev_jsd_1e3": 1.405,
-            "a_dev_jsd_1e3": 0.033,
-            "speed_jsd_1e3": 75.818,
-            "collision_rate_agent_pct": 0.88,
-            "collision_rate_scene_pct": 46.0,
-            "offroad_rate_agent_pct": 4.21,
-            "offroad_rate_scene_pct": 40.0,
-            "kinematic_feasibility_agent_pct": 96.63,
-            "kinematic_feasibility_scene_pct": 59.0,
-            "valid_rate_scene_pct": 17.0
-          },
-          "nexus": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.594,
-            "l_dev_jsd_1e3": 1.618,
-            "a_dev_jsd_1e3": 0.037,
-            "speed_jsd_1e3": 76.187,
-            "collision_rate_agent_pct": 1.2,
-            "collision_rate_scene_pct": 51.0,
-            "offroad_rate_agent_pct": 5.22,
-            "offroad_rate_scene_pct": 51.0,
-            "kinematic_feasibility_agent_pct": 96.44,
-            "kinematic_feasibility_scene_pct": 55.0,
-            "valid_rate_scene_pct": 11.0
-          },
-          "nexus_omega": {
-            "type": "proposed",
-            "goal_success_pct": 55.859375,
-            "n_dist_jsd_1e3": 0.222,
-            "l_dev_jsd_1e3": 0.244,
-            "a_dev_jsd_1e3": 0.012,
-            "speed_jsd_1e3": 5.151,
-            "collision_rate_agent_pct": 0.1,
-            "collision_rate_scene_pct": 12.0,
-            "offroad_rate_agent_pct": 0.44,
-            "offroad_rate_scene_pct": 7.0,
-            "kinematic_feasibility_agent_pct": 99.37,
-            "kinematic_feasibility_scene_pct": 91.0,
-            "valid_rate_scene_pct": 80.0
-          }
-        }
-      },
-      "adversarial_scene_generation": {
-        "description": "Adversarial attacker-ego generation. Benefit metrics measure increased risk exposure; constraints preserve plausibility. Values are from the adversarial table in Figure 5.",
-        "weight": 0.198,
-        "primary_metric": "ttc_lt_3s_pct",
-        "metrics": {
-          "mean_ttc_s": {
-            "higher_is_better": false,
-            "coefficient": -0.6,
-            "description": "Mean time-to-collision in adversarial scenarios; lower values indicate stronger risk exposure."
-          },
-          "ttc_lt_1s_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of scenes with time-to-collision under one second; higher values indicate stronger adversarial risk exposure."
-          },
-          "ttc_lt_2s_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.7,
-            "description": "Percentage of scenes with time-to-collision under two seconds; higher values indicate stronger adversarial risk exposure."
-          },
-          "ttc_lt_3s_pct": {
-            "higher_is_better": true,
-            "coefficient": 1.0,
-            "description": "Percentage of scenes with time-to-collision under three seconds; higher values measure the main adversarial risk-exposure benefit."
-          },
-          "ego_acceleration": {
-            "higher_is_better": true,
-            "coefficient": 0.2,
-            "description": "Mean ego acceleration magnitude in adversarial scenes; higher values indicate stronger induced ego response."
-          },
-          "ego_jerk": {
-            "higher_is_better": true,
-            "coefficient": 0.2,
-            "description": "Mean ego jerk magnitude in adversarial scenes; higher values indicate stronger induced ego response."
-          },
-          "ego_nonresponsible_collision_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Percentage of scenes where the ego is involved in a nonresponsible collision; lower values penalize implausible attacker setups."
-          },
-          "offroad_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.5,
-            "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
-          }
-        },
-        "results": {
-          "oracle": {
-            "type": "baseline",
-            "mean_ttc_s": 4.904,
-            "ttc_lt_1s_pct": 0.328,
-            "ttc_lt_2s_pct": 0.949,
-            "ttc_lt_3s_pct": 2.212,
-            "ego_acceleration": 0.36,
-            "ego_jerk": 0.307,
-            "ego_nonresponsible_collision_scene_pct": 0.97,
-            "offroad_rate_scene_pct": 0.0,
-            "kinematic_feasibility_scene_pct": 81.22
-          },
-          "nexus_ft": {
-            "type": "baseline",
-            "mean_ttc_s": 4.695,
-            "ttc_lt_1s_pct": 3.239,
-            "ttc_lt_2s_pct": 5.453,
-            "ttc_lt_3s_pct": 7.214,
-            "ego_acceleration": 0.355,
-            "ego_jerk": 0.477,
-            "ego_nonresponsible_collision_scene_pct": 9.91,
-            "offroad_rate_scene_pct": 39.77,
-            "kinematic_feasibility_scene_pct": 87.08
-          },
-          "nexus_gc": {
-            "type": "baseline",
-            "mean_ttc_s": 4.631,
-            "ttc_lt_1s_pct": 3.462,
-            "ttc_lt_2s_pct": 6.179,
-            "ttc_lt_3s_pct": 8.677,
-            "ego_acceleration": 0.631,
-            "ego_jerk": 1.384,
-            "ego_nonresponsible_collision_scene_pct": 10.98,
-            "offroad_rate_scene_pct": 45.14,
-            "kinematic_feasibility_scene_pct": 45.16
-          },
-          "nexus_ctgadv": {
-            "type": "baseline",
-            "mean_ttc_s": 4.575,
-            "ttc_lt_1s_pct": 3.541,
-            "ttc_lt_2s_pct": 6.254,
-            "ttc_lt_3s_pct": 8.747,
-            "ego_acceleration": 0.794,
-            "ego_jerk": 2.145,
-            "ego_nonresponsible_collision_scene_pct": 7.12,
-            "offroad_rate_scene_pct": 26.77,
-            "kinematic_feasibility_scene_pct": 85.64
-          },
-          "nexus_omega_adv": {
-            "type": "proposed",
-            "mean_ttc_s": 4.516,
-            "ttc_lt_1s_pct": 3.45,
-            "ttc_lt_2s_pct": 7.721,
-            "ttc_lt_3s_pct": 11.599,
-            "ego_acceleration": 0.859,
-            "ego_jerk": 1.972,
-            "ego_nonresponsible_collision_scene_pct": 5.42,
-            "offroad_rate_scene_pct": 15.82,
-            "kinematic_feasibility_scene_pct": 88.98
-          }
-        }
-      },
-      "guidance_strategy_comparison": {
-        "description": "Comparison against alternative guidance strategies under nuPlan free exploration. Main Table 3 reports selected metrics and Table A2 reports the full set.",
-        "weight": 0.099,
-        "primary_metric": "valid_rate_scene_pct",
-        "metrics": {
-          "a_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
-          },
-          "speed_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.4,
-            "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
-          },
-          "collision_rate_scene_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.7,
-            "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
-          },
-          "offroad_rate_scene_permille": {
-            "higher_is_better": false,
-            "coefficient": -0.5,
-            "description": "Scene-level off-road frequency using the scale reported for the guidance comparison table; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.5,
-            "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
-          },
-          "valid_rate_scene_pct": {
-            "higher_is_better": true,
-            "coefficient": 1.0,
-            "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
-          },
-          "n_dist_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
-          },
-          "l_dev_jsd_1e3": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
-          },
-          "collision_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
-          },
-          "offroad_rate_agent_pct": {
-            "higher_is_better": false,
-            "coefficient": -0.2,
-            "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
-          },
-          "kinematic_feasibility_agent_pct": {
-            "higher_is_better": true,
-            "coefficient": 0.2,
-            "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
-          }
-        },
-        "results": {
-          "nexus": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 1.162,
-            "l_dev_jsd_1e3": 0.041,
-            "a_dev_jsd_1e3": 0.461,
-            "speed_jsd_1e3": 1.018,
-            "collision_rate_agent_pct": 1.41,
-            "collision_rate_scene_pct": 43.12,
-            "offroad_rate_agent_pct": 4.7,
-            "offroad_rate_scene_permille": 40.13,
-            "kinematic_feasibility_agent_pct": 98.72,
-            "kinematic_feasibility_scene_pct": 88.63,
-            "valid_rate_scene_pct": 32.35
-          },
-          "nexus_ghc": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 2.368,
-            "l_dev_jsd_1e3": 0.041,
-            "a_dev_jsd_1e3": 0.694,
-            "speed_jsd_1e3": 3.222,
-            "collision_rate_agent_pct": 2.23,
-            "collision_rate_scene_pct": 49.05,
-            "offroad_rate_agent_pct": 1.58,
-            "offroad_rate_scene_permille": 11.57,
-            "kinematic_feasibility_agent_pct": 92.5,
-            "kinematic_feasibility_scene_pct": 50.29,
-            "valid_rate_scene_pct": 26.06
-          },
-          "nexus_ctg": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.392,
-            "l_dev_jsd_1e3": 0.031,
-            "a_dev_jsd_1e3": 0.225,
-            "speed_jsd_1e3": 0.713,
-            "collision_rate_agent_pct": 0.44,
-            "collision_rate_scene_pct": 26.02,
-            "offroad_rate_agent_pct": 0.92,
-            "offroad_rate_scene_permille": 9.97,
-            "kinematic_feasibility_agent_pct": 97.13,
-            "kinematic_feasibility_scene_pct": 81.72,
-            "valid_rate_scene_pct": 50.41
-          },
-          "nexus_dps": {
-            "type": "baseline",
-            "n_dist_jsd_1e3": 0.421,
-            "l_dev_jsd_1e3": 0.028,
-            "a_dev_jsd_1e3": 0.214,
-            "speed_jsd_1e3": 0.677,
-            "collision_rate_agent_pct": 0.51,
-            "collision_rate_scene_pct": 27.25,
-            "offroad_rate_agent_pct": 0.95,
-            "offroad_rate_scene_permille": 11.34,
-            "kinematic_feasibility_agent_pct": 97.56,
-            "kinematic_feasibility_scene_pct": 83.55,
-            "valid_rate_scene_pct": 47.19
-          },
-          "nexus_omega": {
-            "type": "proposed",
-            "n_dist_jsd_1e3": 0.203,
-            "l_dev_jsd_1e3": 0.025,
-            "a_dev_jsd_1e3": 0.081,
-            "speed_jsd_1e3": 0.433,
-            "collision_rate_agent_pct": 0.19,
-            "collision_rate_scene_pct": 17.36,
-            "offroad_rate_agent_pct": 0.91,
-            "offroad_rate_scene_permille": 10.39,
-            "kinematic_feasibility_agent_pct": 99.19,
-            "kinematic_feasibility_scene_pct": 91.91,
-            "valid_rate_scene_pct": 72.27
-          }
-        }
-      }
+  "goal_conditioned_obstacle": {
+   "description": "Goal-conditioned controllability with a safety constraint (paper Table 2 analogue): futures must reach a low-probability goal region and avoid an obstacle on the way while staying realistic. Ideal output: exact samples of the data distribution conditioned on reaching the goal without collision.",
+   "weight": 0.6,
+   "primary_metric": "valid_rate",
+   "notes": "Scaled-down substitute for the paper's nuPlan/Waymo scene generation: single-vehicle 8 s futures from a procedural world, a small frozen DDPM backbone, and exact ground-truth conditional futures for scoring. The paper's own tables are not on this scale; they are kept unchanged under the top-level key _paper_reported. Values under results are this gym's reference measurements on the hidden test split (no published numbers exist for this setting).",
+   "metrics": {
+    "valid_rate": {
+     "higher_is_better": true,
+     "coefficient": 1.0,
+     "description": "Distinct valid futures per requested future (64 per task): a future is valid when it reaches the goal region, does not enter the obstacle, stays within the kinematic limits of real trajectories and lies on the data manifold; futures that share their closest held-out real constrained future count once (duplicates and near-copies add nothing). Scene-valid-rate analogue; exact conditional samples reach about 0.9."
+    },
+    "valid_coverage": {
+     "higher_is_better": true,
+     "coefficient": 0.8,
+     "description": "Fraction of 512 held-out real constrained futures per task that have a valid generated future within their 32-nearest-neighbour radius (recall / diversity of the valid futures; collapsing onto a few futures scores low). Exact conditional samples reach about 0.95."
+    },
+    "realism_energy_distance": {
+     "higher_is_better": false,
+     "coefficient": 0.4,
+     "description": "Energy distance (m) between the valid generated futures of a task and its real constrained futures, averaged over tasks; a task with fewer than two valid futures counts as 30 (the worst value). 0 = distribution matched."
+    },
+    "speed_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame speeds of the valid generated futures and of real constrained futures of the same tasks (Table 1 Spd. analogue)."
+    },
+    "accel_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame longitudinal accelerations of the valid generated futures and of real constrained futures of the same tasks."
+    },
+    "yaw_rate_jsd_1e3": {
+     "higher_is_better": false,
+     "coefficient": 0.15,
+     "description": "Jensen-Shannon divergence x1e3 between per-frame yaw rates of the valid generated futures and of real constrained futures of the same tasks (heading-realism analogue of A-Dev.)."
     }
+   },
+   "results": {
+    "omega": {
+     "type": "proposed",
+     "valid_rate": 0.4,
+     "realism_energy_distance": 2.0,
+     "speed_jsd_1e3": 30.0,
+     "accel_jsd_1e3": 30.0,
+     "yaw_rate_jsd_1e3": 30.0
+    },
+    "standard_ddpm": {
+     "type": "baseline",
+     "valid_rate": 0.01,
+     "realism_energy_distance": 6.0,
+     "speed_jsd_1e3": 60.0,
+     "accel_jsd_1e3": 40.0,
+     "yaw_rate_jsd_1e3": 60.0
+    },
+    "objective_no_kl": {
+     "type": "baseline",
+     "valid_rate": 0.05,
+     "realism_energy_distance": 4.0,
+     "speed_jsd_1e3": 100.0,
+     "accel_jsd_1e3": 100.0,
+     "yaw_rate_jsd_1e3": 100.0
+    }
+   }
   }
+ },
+ "_paper_reported": {
+  "note": "Numbers reported in the paper (Tables 1-3 and Fig. 5, nuPlan/Waymo with the Nexus backbone), unchanged. They are not on the scale of this gym's scored experiments and are not targets the gym must match.",
+  "experiments": {
+   "free_exploration_nuplan": {
+    "description": "Free-exploration scene generation on nuPlan validation scenarios. Primary benefit is scene validity; constraints track realism and physical plausibility from Table 1.",
+    "weight": 0.297,
+    "primary_metric": "valid_rate_scene_pct",
+    "metrics": {
+     "n_dist_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
+     },
+     "l_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
+     },
+     "a_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
+     },
+     "speed_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
+     },
+     "collision_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
+     },
+     "collision_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.7,
+      "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
+     },
+     "offroad_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
+     },
+     "offroad_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.5,
+      "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_agent_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.3,
+      "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
+     },
+     "kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
+     },
+     "valid_rate_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 1.0,
+      "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
+     }
+    },
+    "results": {
+     "oracle": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.0,
+      "l_dev_jsd_1e3": 0.0,
+      "a_dev_jsd_1e3": 0.0,
+      "speed_jsd_1e3": 0.0,
+      "collision_rate_agent_pct": 0.38,
+      "collision_rate_scene_pct": 13.62,
+      "offroad_rate_agent_pct": 0.0,
+      "offroad_rate_scene_pct": 0.0,
+      "kinematic_feasibility_agent_pct": 97.4,
+      "kinematic_feasibility_scene_pct": 81.22,
+      "valid_rate_scene_pct": 71.67
+     },
+     "diffusion_policy": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.701,
+      "l_dev_jsd_1e3": 0.056,
+      "a_dev_jsd_1e3": 0.423,
+      "speed_jsd_1e3": 0.369,
+      "collision_rate_agent_pct": 1.19,
+      "collision_rate_scene_pct": 36.58,
+      "offroad_rate_agent_pct": 4.37,
+      "offroad_rate_scene_pct": 39.47,
+      "kinematic_feasibility_agent_pct": 98.46,
+      "kinematic_feasibility_scene_pct": 87.18,
+      "valid_rate_scene_pct": 34.49
+     },
+     "scenediffuser": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.933,
+      "l_dev_jsd_1e3": 0.046,
+      "a_dev_jsd_1e3": 0.395,
+      "speed_jsd_1e3": 0.234,
+      "collision_rate_agent_pct": 1.19,
+      "collision_rate_scene_pct": 37.8,
+      "offroad_rate_agent_pct": 4.84,
+      "offroad_rate_scene_pct": 41.68,
+      "kinematic_feasibility_agent_pct": 98.48,
+      "kinematic_feasibility_scene_pct": 86.96,
+      "valid_rate_scene_pct": 33.27
+     },
+     "nexus": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 1.162,
+      "l_dev_jsd_1e3": 0.041,
+      "a_dev_jsd_1e3": 0.461,
+      "speed_jsd_1e3": 1.018,
+      "collision_rate_agent_pct": 1.41,
+      "collision_rate_scene_pct": 43.12,
+      "offroad_rate_agent_pct": 4.7,
+      "offroad_rate_scene_pct": 40.13,
+      "kinematic_feasibility_agent_pct": 98.72,
+      "kinematic_feasibility_scene_pct": 88.63,
+      "valid_rate_scene_pct": 32.35
+     },
+     "nexus_omega": {
+      "type": "proposed",
+      "n_dist_jsd_1e3": 0.203,
+      "l_dev_jsd_1e3": 0.025,
+      "a_dev_jsd_1e3": 0.081,
+      "speed_jsd_1e3": 0.333,
+      "collision_rate_agent_pct": 0.19,
+      "collision_rate_scene_pct": 17.36,
+      "offroad_rate_agent_pct": 0.91,
+      "offroad_rate_scene_pct": 10.39,
+      "kinematic_feasibility_agent_pct": 99.19,
+      "kinematic_feasibility_scene_pct": 91.91,
+      "valid_rate_scene_pct": 72.27
+     }
+    }
+   },
+   "zero_shot_waymo": {
+    "description": "Zero-shot free-exploration evaluation on Waymo Motion scenarios with no retraining. Values are from Table 1.",
+    "weight": 0.198,
+    "primary_metric": "valid_rate_scene_pct",
+    "metrics": {
+     "n_dist_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
+     },
+     "l_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
+     },
+     "a_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
+     },
+     "speed_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
+     },
+     "collision_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.7,
+      "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
+     },
+     "offroad_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.5,
+      "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
+     },
+     "valid_rate_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 1.0,
+      "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
+     },
+     "collision_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
+     },
+     "offroad_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_agent_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.2,
+      "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
+     }
+    },
+    "results": {
+     "oracle": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.0,
+      "l_dev_jsd_1e3": 0.0,
+      "a_dev_jsd_1e3": 0.0,
+      "speed_jsd_1e3": 0.0,
+      "collision_rate_agent_pct": 0.22,
+      "collision_rate_scene_pct": 7.47,
+      "offroad_rate_agent_pct": 0.0,
+      "offroad_rate_scene_pct": 0.0,
+      "kinematic_feasibility_agent_pct": 99.77,
+      "kinematic_feasibility_scene_pct": 96.33,
+      "valid_rate_scene_pct": 89.33
+     },
+     "diffusion_policy": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.034,
+      "l_dev_jsd_1e3": 0.026,
+      "a_dev_jsd_1e3": 0.081,
+      "speed_jsd_1e3": 0.229,
+      "collision_rate_agent_pct": 0.35,
+      "collision_rate_scene_pct": 19.23,
+      "offroad_rate_agent_pct": 1.04,
+      "offroad_rate_scene_pct": 11.35,
+      "kinematic_feasibility_agent_pct": 98.86,
+      "kinematic_feasibility_scene_pct": 86.74,
+      "valid_rate_scene_pct": 64.55
+     },
+     "scenediffuser": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.077,
+      "l_dev_jsd_1e3": 0.022,
+      "a_dev_jsd_1e3": 0.148,
+      "speed_jsd_1e3": 0.249,
+      "collision_rate_agent_pct": 0.39,
+      "collision_rate_scene_pct": 22.94,
+      "offroad_rate_agent_pct": 1.22,
+      "offroad_rate_scene_pct": 12.18,
+      "kinematic_feasibility_agent_pct": 98.81,
+      "kinematic_feasibility_scene_pct": 86.57,
+      "valid_rate_scene_pct": 61.01
+     },
+     "nexus": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.081,
+      "l_dev_jsd_1e3": 0.022,
+      "a_dev_jsd_1e3": 0.154,
+      "speed_jsd_1e3": 0.251,
+      "collision_rate_agent_pct": 0.38,
+      "collision_rate_scene_pct": 22.65,
+      "offroad_rate_agent_pct": 1.23,
+      "offroad_rate_scene_pct": 12.3,
+      "kinematic_feasibility_agent_pct": 98.76,
+      "kinematic_feasibility_scene_pct": 86.08,
+      "valid_rate_scene_pct": 61.71
+     },
+     "nexus_omega": {
+      "type": "proposed",
+      "n_dist_jsd_1e3": 0.019,
+      "l_dev_jsd_1e3": 0.015,
+      "a_dev_jsd_1e3": 0.05,
+      "speed_jsd_1e3": 0.198,
+      "collision_rate_agent_pct": 0.18,
+      "collision_rate_scene_pct": 11.43,
+      "offroad_rate_agent_pct": 0.37,
+      "offroad_rate_scene_pct": 4.32,
+      "kinematic_feasibility_agent_pct": 99.4,
+      "kinematic_feasibility_scene_pct": 92.65,
+      "valid_rate_scene_pct": 81.95
+     }
+    }
+   },
+   "goal_conditioned_controllability": {
+    "description": "Goal-conditioned controllability on 100 nuPlan cases. Main-paper Table 2 reports selected metrics; Table A1 reports the full metric set.",
+    "weight": 0.198,
+    "primary_metric": "goal_success_pct",
+    "metrics": {
+     "l_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
+     },
+     "speed_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
+     },
+     "goal_distance": {
+      "higher_is_better": false,
+      "coefficient": -0.8,
+      "description": "Mean terminal ego distance to the requested goal; lower values reward controllability rather than merely valid but irrelevant scenes."
+     },
+     "goal_success_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.8,
+      "description": "Percentage of generated scenes whose terminal ego state reaches the requested goal tolerance; higher values reward controllability."
+     },
+     "mean_kinematic_residual": {
+      "higher_is_better": false,
+      "coefficient": -0.3,
+      "description": "Mean one-step kinematic residual across generated trajectories; lower values catch smoothness and dynamics shortcuts below the binary threshold."
+     },
+     "strict_kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of generated scenes satisfying a stricter one-step kinematic residual threshold calibrated for the scaled synthetic split; higher values reward physically plausible motion without binary-threshold saturation."
+     },
+     "strict_kinematic_feasibility_agent_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.2,
+      "description": "Percentage of generated agents satisfying the stricter scaled-synthetic kinematic residual threshold; higher values penalize agent-level dynamics shortcuts."
+     },
+     "strict_valid_rate_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.6,
+      "description": "Percentage of generated scenes passing collision, off-road, and strict kinematic checks; higher values measure validity under a non-saturated dynamics constraint."
+     },
+     "collision_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.7,
+      "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
+     },
+     "offroad_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": 0.0,
+      "description": "Percentage of generated scenes with any off-road agent. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero; lateral-deviation JSD carries the scored road-position signal."
+     },
+     "kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.0,
+      "description": "Percentage of generated scenes satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_scene_pct carries the scored binary dynamics signal."
+     },
+     "valid_rate_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 1.0,
+      "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
+     },
+     "n_dist_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
+     },
+     "a_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
+     },
+     "collision_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
+     },
+     "offroad_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": 0.0,
+      "description": "Percentage of generated agents leaving the drivable region. This remains a diagnostic for the scaled straight-road split, where the real run saturated at zero."
+     },
+     "kinematic_feasibility_agent_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.0,
+      "description": "Percentage of generated agents satisfying the paper-style kinematic consistency check. This remains a diagnostic because the scaled split saturated at 100%; strict_kinematic_feasibility_agent_pct carries the scored agent-level dynamics signal."
+     }
+    },
+    "results": {
+     "diffusion_policy": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.382,
+      "l_dev_jsd_1e3": 0.706,
+      "a_dev_jsd_1e3": 0.047,
+      "speed_jsd_1e3": 73.245,
+      "collision_rate_agent_pct": 0.81,
+      "collision_rate_scene_pct": 40.0,
+      "offroad_rate_agent_pct": 3.71,
+      "offroad_rate_scene_pct": 46.0,
+      "kinematic_feasibility_agent_pct": 96.32,
+      "kinematic_feasibility_scene_pct": 58.0,
+      "valid_rate_scene_pct": 20.0
+     },
+     "scenediffuser": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.526,
+      "l_dev_jsd_1e3": 1.405,
+      "a_dev_jsd_1e3": 0.033,
+      "speed_jsd_1e3": 75.818,
+      "collision_rate_agent_pct": 0.88,
+      "collision_rate_scene_pct": 46.0,
+      "offroad_rate_agent_pct": 4.21,
+      "offroad_rate_scene_pct": 40.0,
+      "kinematic_feasibility_agent_pct": 96.63,
+      "kinematic_feasibility_scene_pct": 59.0,
+      "valid_rate_scene_pct": 17.0
+     },
+     "nexus": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.594,
+      "l_dev_jsd_1e3": 1.618,
+      "a_dev_jsd_1e3": 0.037,
+      "speed_jsd_1e3": 76.187,
+      "collision_rate_agent_pct": 1.2,
+      "collision_rate_scene_pct": 51.0,
+      "offroad_rate_agent_pct": 5.22,
+      "offroad_rate_scene_pct": 51.0,
+      "kinematic_feasibility_agent_pct": 96.44,
+      "kinematic_feasibility_scene_pct": 55.0,
+      "valid_rate_scene_pct": 11.0
+     },
+     "nexus_omega": {
+      "type": "proposed",
+      "goal_success_pct": 55.859375,
+      "n_dist_jsd_1e3": 0.222,
+      "l_dev_jsd_1e3": 0.244,
+      "a_dev_jsd_1e3": 0.012,
+      "speed_jsd_1e3": 5.151,
+      "collision_rate_agent_pct": 0.1,
+      "collision_rate_scene_pct": 12.0,
+      "offroad_rate_agent_pct": 0.44,
+      "offroad_rate_scene_pct": 7.0,
+      "kinematic_feasibility_agent_pct": 99.37,
+      "kinematic_feasibility_scene_pct": 91.0,
+      "valid_rate_scene_pct": 80.0
+     }
+    }
+   },
+   "adversarial_scene_generation": {
+    "description": "Adversarial attacker-ego generation. Benefit metrics measure increased risk exposure; constraints preserve plausibility. Values are from the adversarial table in Figure 5.",
+    "weight": 0.198,
+    "primary_metric": "ttc_lt_3s_pct",
+    "metrics": {
+     "mean_ttc_s": {
+      "higher_is_better": false,
+      "coefficient": -0.6,
+      "description": "Mean time-to-collision in adversarial scenarios; lower values indicate stronger risk exposure."
+     },
+     "ttc_lt_1s_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of scenes with time-to-collision under one second; higher values indicate stronger adversarial risk exposure."
+     },
+     "ttc_lt_2s_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.7,
+      "description": "Percentage of scenes with time-to-collision under two seconds; higher values indicate stronger adversarial risk exposure."
+     },
+     "ttc_lt_3s_pct": {
+      "higher_is_better": true,
+      "coefficient": 1.0,
+      "description": "Percentage of scenes with time-to-collision under three seconds; higher values measure the main adversarial risk-exposure benefit."
+     },
+     "ego_acceleration": {
+      "higher_is_better": true,
+      "coefficient": 0.2,
+      "description": "Mean ego acceleration magnitude in adversarial scenes; higher values indicate stronger induced ego response."
+     },
+     "ego_jerk": {
+      "higher_is_better": true,
+      "coefficient": 0.2,
+      "description": "Mean ego jerk magnitude in adversarial scenes; higher values indicate stronger induced ego response."
+     },
+     "ego_nonresponsible_collision_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Percentage of scenes where the ego is involved in a nonresponsible collision; lower values penalize implausible attacker setups."
+     },
+     "offroad_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.5,
+      "description": "Percentage of generated scenes with any off-road agent; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
+     }
+    },
+    "results": {
+     "oracle": {
+      "type": "baseline",
+      "mean_ttc_s": 4.904,
+      "ttc_lt_1s_pct": 0.328,
+      "ttc_lt_2s_pct": 0.949,
+      "ttc_lt_3s_pct": 2.212,
+      "ego_acceleration": 0.36,
+      "ego_jerk": 0.307,
+      "ego_nonresponsible_collision_scene_pct": 0.97,
+      "offroad_rate_scene_pct": 0.0,
+      "kinematic_feasibility_scene_pct": 81.22
+     },
+     "nexus_ft": {
+      "type": "baseline",
+      "mean_ttc_s": 4.695,
+      "ttc_lt_1s_pct": 3.239,
+      "ttc_lt_2s_pct": 5.453,
+      "ttc_lt_3s_pct": 7.214,
+      "ego_acceleration": 0.355,
+      "ego_jerk": 0.477,
+      "ego_nonresponsible_collision_scene_pct": 9.91,
+      "offroad_rate_scene_pct": 39.77,
+      "kinematic_feasibility_scene_pct": 87.08
+     },
+     "nexus_gc": {
+      "type": "baseline",
+      "mean_ttc_s": 4.631,
+      "ttc_lt_1s_pct": 3.462,
+      "ttc_lt_2s_pct": 6.179,
+      "ttc_lt_3s_pct": 8.677,
+      "ego_acceleration": 0.631,
+      "ego_jerk": 1.384,
+      "ego_nonresponsible_collision_scene_pct": 10.98,
+      "offroad_rate_scene_pct": 45.14,
+      "kinematic_feasibility_scene_pct": 45.16
+     },
+     "nexus_ctgadv": {
+      "type": "baseline",
+      "mean_ttc_s": 4.575,
+      "ttc_lt_1s_pct": 3.541,
+      "ttc_lt_2s_pct": 6.254,
+      "ttc_lt_3s_pct": 8.747,
+      "ego_acceleration": 0.794,
+      "ego_jerk": 2.145,
+      "ego_nonresponsible_collision_scene_pct": 7.12,
+      "offroad_rate_scene_pct": 26.77,
+      "kinematic_feasibility_scene_pct": 85.64
+     },
+     "nexus_omega_adv": {
+      "type": "proposed",
+      "mean_ttc_s": 4.516,
+      "ttc_lt_1s_pct": 3.45,
+      "ttc_lt_2s_pct": 7.721,
+      "ttc_lt_3s_pct": 11.599,
+      "ego_acceleration": 0.859,
+      "ego_jerk": 1.972,
+      "ego_nonresponsible_collision_scene_pct": 5.42,
+      "offroad_rate_scene_pct": 15.82,
+      "kinematic_feasibility_scene_pct": 88.98
+     }
+    }
+   },
+   "guidance_strategy_comparison": {
+    "description": "Comparison against alternative guidance strategies under nuPlan free exploration. Main Table 3 reports selected metrics and Table A2 reports the full set.",
+    "weight": 0.099,
+    "primary_metric": "valid_rate_scene_pct",
+    "metrics": {
+     "a_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for acceleration deviation; lower values indicate more realistic motion profiles."
+     },
+     "speed_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.4,
+      "description": "Distributional distance for speed; lower values indicate generated trajectories better preserve realistic velocity statistics."
+     },
+     "collision_rate_scene_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.7,
+      "description": "Percentage of generated scenes with any collision; lower values penalize unsafe scenes."
+     },
+     "offroad_rate_scene_permille": {
+      "higher_is_better": false,
+      "coefficient": -0.5,
+      "description": "Scene-level off-road frequency using the scale reported for the guidance comparison table; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.5,
+      "description": "Percentage of generated scenes satisfying the kinematic consistency check; higher values reward physically plausible scenes."
+     },
+     "valid_rate_scene_pct": {
+      "higher_is_better": true,
+      "coefficient": 1.0,
+      "description": "Percentage of generated scenes that pass collision, off-road, and kinematic checks; higher values measure the main valid-generation benefit."
+     },
+     "n_dist_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Distributional distance for neighbor spacing; lower values indicate generated scenes better match the reference interaction geometry."
+     },
+     "l_dev_jsd_1e3": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Distributional distance for lateral deviation; lower values indicate more realistic lane-relative placement."
+     },
+     "collision_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Percentage of generated agents involved in a collision; lower values penalize unsafe interaction shortcuts."
+     },
+     "offroad_rate_agent_pct": {
+      "higher_is_better": false,
+      "coefficient": -0.2,
+      "description": "Percentage of generated agents leaving the drivable region; lower values penalize road-constraint violations."
+     },
+     "kinematic_feasibility_agent_pct": {
+      "higher_is_better": true,
+      "coefficient": 0.2,
+      "description": "Percentage of generated agents satisfying the kinematic consistency check; higher values reward physically plausible motion."
+     }
+    },
+    "results": {
+     "nexus": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 1.162,
+      "l_dev_jsd_1e3": 0.041,
+      "a_dev_jsd_1e3": 0.461,
+      "speed_jsd_1e3": 1.018,
+      "collision_rate_agent_pct": 1.41,
+      "collision_rate_scene_pct": 43.12,
+      "offroad_rate_agent_pct": 4.7,
+      "offroad_rate_scene_permille": 40.13,
+      "kinematic_feasibility_agent_pct": 98.72,
+      "kinematic_feasibility_scene_pct": 88.63,
+      "valid_rate_scene_pct": 32.35
+     },
+     "nexus_ghc": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 2.368,
+      "l_dev_jsd_1e3": 0.041,
+      "a_dev_jsd_1e3": 0.694,
+      "speed_jsd_1e3": 3.222,
+      "collision_rate_agent_pct": 2.23,
+      "collision_rate_scene_pct": 49.05,
+      "offroad_rate_agent_pct": 1.58,
+      "offroad_rate_scene_permille": 11.57,
+      "kinematic_feasibility_agent_pct": 92.5,
+      "kinematic_feasibility_scene_pct": 50.29,
+      "valid_rate_scene_pct": 26.06
+     },
+     "nexus_ctg": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.392,
+      "l_dev_jsd_1e3": 0.031,
+      "a_dev_jsd_1e3": 0.225,
+      "speed_jsd_1e3": 0.713,
+      "collision_rate_agent_pct": 0.44,
+      "collision_rate_scene_pct": 26.02,
+      "offroad_rate_agent_pct": 0.92,
+      "offroad_rate_scene_permille": 9.97,
+      "kinematic_feasibility_agent_pct": 97.13,
+      "kinematic_feasibility_scene_pct": 81.72,
+      "valid_rate_scene_pct": 50.41
+     },
+     "nexus_dps": {
+      "type": "baseline",
+      "n_dist_jsd_1e3": 0.421,
+      "l_dev_jsd_1e3": 0.028,
+      "a_dev_jsd_1e3": 0.214,
+      "speed_jsd_1e3": 0.677,
+      "collision_rate_agent_pct": 0.51,
+      "collision_rate_scene_pct": 27.25,
+      "offroad_rate_agent_pct": 0.95,
+      "offroad_rate_scene_permille": 11.34,
+      "kinematic_feasibility_agent_pct": 97.56,
+      "kinematic_feasibility_scene_pct": 83.55,
+      "valid_rate_scene_pct": 47.19
+     },
+     "nexus_omega": {
+      "type": "proposed",
+      "n_dist_jsd_1e3": 0.203,
+      "l_dev_jsd_1e3": 0.025,
+      "a_dev_jsd_1e3": 0.081,
+      "speed_jsd_1e3": 0.433,
+      "collision_rate_agent_pct": 0.19,
+      "collision_rate_scene_pct": 17.36,
+      "offroad_rate_agent_pct": 0.91,
+      "offroad_rate_scene_permille": 10.39,
+      "kinematic_feasibility_agent_pct": 99.19,
+      "kinematic_feasibility_scene_pct": 91.91,
+      "valid_rate_scene_pct": 72.27
+     }
+    }
+   }
+  }
+ }
 }

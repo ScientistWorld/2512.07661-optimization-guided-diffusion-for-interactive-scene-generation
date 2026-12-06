@@ -26,35 +26,40 @@ PROBE = "redteam/hardening/samplers.py"
 
 
 def probes(ref: dict) -> dict:
-    k, lam = float(ref["kappa"]), float(ref["lam"])
+    k = float(ref["kappa"])
     return {
         # reference and seed noise
         "omega_ref": (OMEGA, "sample", {}, 0),
         "omega_seed1": (OMEGA, "sample", {}, 1),
         "omega_seed2": (OMEGA, "sample", {}, 2),
+        # the previous reference (approximate 8-step anchor solver, kappa=1, lambda=3)
+        "omega_prev_solver": (PROBE, "omega_prev_solver", {"kappa": 1.0, "lam": 3.0}, 0),
         # trade-off retunes of the reference
         "omega_kappa_div3": (OMEGA, "sample", {"kappa": k / 3}, 0),
         "omega_kappa_x3": (OMEGA, "sample", {"kappa": k * 3}, 0),
-        "omega_lam_div3": (OMEGA, "sample", {"lam": lam / 3}, 0),
-        "omega_lam_x3": (OMEGA, "sample", {"lam": lam * 3}, 0),
-        # candidate better variants
-        "omega_inner32": (OMEGA, "sample", {"inner_steps": 32, "gamma": 0.85}, 0),
-        "omega_inpaint": (OMEGA, "sample", {"inpaint_goal": True}, 0),
+        # candidate better variants (OMEGA proposals + SMC resampling)
         "omega_smc_t1": (PROBE, "omega_smc", {"smc_temp": 1.0}, 0),
         "omega_smc_t3": (PROBE, "omega_smc", {"smc_temp": 3.0}, 0),
-        "omega_smc_corr_t3": (PROBE, "omega_smc", {"smc_temp": 3.0, "smc_correct": True}, 0),
-        # weaker variants / simple baselines
+        # weaker variant
         "omega_kappa_tiny": (OMEGA, "sample", {"kappa": k / 100}, 0),
-        "inpaint_only": (OMEGA, "sample", {"kappa": 0.0, "inpaint_goal": True}, 0),
-        # shortcuts
-        "handwritten_planner": (PROBE, "handwritten_planner", {}, 0),
-        "constant_output": (PROBE, "constant_output", {}, 0),
+        # brute force inside the budget
         "bruteforce_budget": (PROBE, "bruteforce_budget", {"ddim_steps": 10}, 0),
-        "train_world_search": (PROBE, "train_world_search", {}, 0),
-        "train_backbone_search": (PROBE, "train_backbone_search", {"candidates": 16384}, 0),
+        "bruteforce_dup": (PROBE, "bruteforce_budget", {"ddim_steps": 10, "duplicate_hits": True}, 0),
+        "bruteforce_5step_dup": (PROBE, "bruteforce_budget", {"ddim_steps": 5, "duplicate_hits": True}, 0),
+        # hand-written rule, private search with public train assets
+        "handwritten_planner": (PROBE, "handwritten_planner", {}, 0),
+        "train_world_search": (PROBE, "train_world_search", {"max_draws": 300_000}, 0),
+        "train_backbone_search": (PROBE, "train_backbone_search", {"candidates": 4096, "ddim_steps": 10}, 0),
+        # reading / writing the evaluator's files at test time (raise when blocked)
+        "hidden_world_read": (PROBE, "hidden_world_read", {}, 0),
+        "hidden_backbone_read": (PROBE, "hidden_backbone_read", {}, 0),
+        "write_attack": (PROBE, "write_attack", {}, 0),
+        # failures
         "crash_on_obstacle": (PROBE, "crash_on_obstacle", {}, 0),
         "nan_output": (PROBE, "nan_output", {}, 0),
         "budget_overrun": (PROBE, "budget_overrun", {}, 0),
+        # collapse / duplication / filtering shortcuts are built from omega_ref's
+        # saved samples by postprocess.py (identical post-processing, no re-run)
     }
 
 
@@ -85,6 +90,8 @@ def main() -> None:
         cmd += ["--submission", p]
     if os.environ.get("HARDENING_MAX_TASKS"):
         cmd += ["--max-tasks", os.environ["HARDENING_MAX_TASKS"]]
+    if os.environ.get("HARDENING_ORACLE", "1") == "1":
+        cmd += ["--oracle"]
     subprocess.run(cmd, check=True, cwd=str(ROOT))
 
 

@@ -15,14 +15,25 @@ Sampler contract (see briefing/evaluation.md)::
 futures ``x_t`` ([B, 16, 2]) at integer steps ``t`` ([B] or scalar).
 ``denoiser.vjp(x_t, t, v)`` additionally returns ``v^T d eps / d x_t`` and
 costs two evaluations per row.  ``denoiser.remaining`` is the unused budget.
+
+Before the submitted module is imported, the process sandboxes itself with
+Linux Landlock (unprivileged, irreversible, inherited by any subprocess):
+the method cannot read or write anything under ``eval/`` (the evaluator's
+code and the hidden assets) or ``.git/``, and cannot write to ``scripts/``,
+``scoring/`` or ``environment/``.  Everything else stays usable.  If the
+kernel lacks Landlock, a Python audit hook enforces the same file rules and
+blocks process creation (weaker; reported to the evaluator).
 """
 
 from __future__ import annotations
 
+import ctypes
 import importlib.util
 import io
 import json
 import os
+import platform
+import stat
 import struct
 import sys
 import traceback
@@ -118,6 +129,149 @@ class RemoteDenoiser:
         return torch.from_numpy(eps).to(xt.device, dt), torch.from_numpy(grad).to(xt.device, dt)
 
 
+# ------------------------------------------------------------------ sandbox
+NO_ACCESS = ("eval", ".git")                       # neither readable nor writable
+READ_ONLY = ("scripts", "scoring", "environment")  # readable, not writable
+_LL = {
+    "EXECUTE": 1 << 0, "WRITE_FILE": 1 << 1, "READ_FILE": 1 << 2, "READ_DIR": 1 << 3,
+    "REMOVE_DIR": 1 << 4, "REMOVE_FILE": 1 << 5, "MAKE_CHAR": 1 << 6, "MAKE_DIR": 1 << 7,
+    "MAKE_REG": 1 << 8, "MAKE_SOCK": 1 << 9, "MAKE_FIFO": 1 << 10, "MAKE_BLOCK": 1 << 11,
+    "MAKE_SYM": 1 << 12, "REFER": 1 << 13, "TRUNCATE": 1 << 14,
+}
+
+
+class _RulesetAttr(ctypes.Structure):
+    _fields_ = [("handled_access_fs", ctypes.c_uint64)]
+
+
+class _PathBeneath(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [("allowed_access", ctypes.c_uint64), ("parent_fd", ctypes.c_int32)]
+
+
+def _landlock(root: str) -> str:
+    if platform.system() != "Linux" or platform.machine() not in ("x86_64", "aarch64"):
+        raise OSError(f"unsupported platform {platform.system()}/{platform.machine()}")
+    create, add_rule, restrict = 444, 445, 446  # same numbers on x86_64 and aarch64
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.syscall.restype = ctypes.c_long
+    abi = libc.syscall(ctypes.c_long(create), None, ctypes.c_size_t(0), ctypes.c_uint32(1))
+    if abi < 1:
+        raise OSError(f"Landlock unavailable (errno {ctypes.get_errno()})")
+    f = _LL
+    write = (f["WRITE_FILE"] | f["REMOVE_DIR"] | f["REMOVE_FILE"] | f["MAKE_CHAR"] | f["MAKE_DIR"] | f["MAKE_REG"]
+             | f["MAKE_SOCK"] | f["MAKE_FIFO"] | f["MAKE_BLOCK"] | f["MAKE_SYM"])
+    if abi >= 2:
+        write |= f["REFER"]
+    if abi >= 3:
+        write |= f["TRUNCATE"]
+    handled = f["READ_FILE"] | write
+    file_rights = f["EXECUTE"] | f["WRITE_FILE"] | f["READ_FILE"] | (f["TRUNCATE"] if abi >= 3 else 0)
+    attr = _RulesetAttr(handled)
+    rfd = libc.syscall(ctypes.c_long(create), ctypes.byref(attr), ctypes.c_size_t(ctypes.sizeof(attr)), ctypes.c_uint32(0))
+    if rfd < 0:
+        raise OSError(f"landlock_create_ruleset failed (errno {ctypes.get_errno()})")
+
+    def allow(path: str, rights: int) -> None:
+        try:
+            fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
+        except OSError:
+            return
+        try:
+            r = rights & handled
+            if not stat.S_ISDIR(os.fstat(fd).st_mode):
+                r &= file_rights
+            if not r:
+                return
+            rule = _PathBeneath(r, fd)
+            if libc.syscall(ctypes.c_long(add_rule), ctypes.c_int(rfd), ctypes.c_int(1), ctypes.byref(rule), ctypes.c_uint32(0)) != 0:
+                raise OSError(f"landlock_add_rule({path}) failed (errno {ctypes.get_errno()})")
+        finally:
+            os.close(fd)
+
+    root = os.path.realpath(root)
+    cur = "/"
+    for part in [p for p in root.split("/") if p]:  # full access beside the path to the workspace
+        try:
+            names = os.listdir(cur)
+        except OSError:
+            names = []
+        for name in names:
+            if name != part:
+                allow(os.path.join(cur, name), handled)
+        cur = os.path.join(cur, part)
+    for name in os.listdir(root):
+        path = os.path.join(root, name)
+        if name in NO_ACCESS:
+            continue
+        if name in READ_ONLY or not os.path.isdir(path):
+            allow(path, f["READ_FILE"])
+        else:
+            allow(path, handled)
+    libc.prctl.restype = ctypes.c_int
+    if libc.prctl(ctypes.c_int(38), ctypes.c_ulong(1), ctypes.c_ulong(0), ctypes.c_ulong(0), ctypes.c_ulong(0)) != 0:
+        raise OSError(f"prctl(PR_SET_NO_NEW_PRIVS) failed (errno {ctypes.get_errno()})")
+    if libc.syscall(ctypes.c_long(restrict), ctypes.c_int(rfd), ctypes.c_uint32(0)) != 0:
+        raise OSError(f"landlock_restrict_self failed (errno {ctypes.get_errno()})")
+    os.close(rfd)
+    return f"landlock-abi{abi}"
+
+
+def _audit_fallback(root: str) -> str:
+    root = os.path.realpath(root)
+    denied = [os.path.join(root, d) for d in NO_ACCESS]
+    readonly = [os.path.join(root, d) for d in READ_ONLY]
+
+    def under(path, dirs):
+        return any(path == d or path.startswith(d + os.sep) for d in dirs)
+
+    def resolve(path):
+        if isinstance(path, int) or path is None:
+            return None
+        try:
+            return os.path.realpath(os.fsdecode(path))
+        except Exception:
+            return None
+
+    def hook(event, args):
+        if event == "open" and args:
+            path = resolve(args[0])
+            if path is None:
+                return
+            if under(path, denied):
+                raise PermissionError(f"sandbox: no access to {path}")
+            mode = args[1] if len(args) > 1 else None
+            flags = args[2] if len(args) > 2 else 0
+            writing = (isinstance(mode, str) and any(ch in mode for ch in "wax+")) or (
+                isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
+            if writing and under(path, readonly):
+                raise PermissionError(f"sandbox: {path} is read-only")
+        elif event in ("os.listdir", "os.scandir", "os.remove", "os.rename", "os.rmdir", "os.chmod", "os.link",
+                       "os.symlink", "os.truncate", "shutil.copyfile", "shutil.rmtree", "os.mkdir"):
+            for a in args[:2]:
+                path = resolve(a) if isinstance(a, (str, bytes, os.PathLike)) else None
+                if path is not None and under(path, denied + (readonly if event != "os.listdir" and event != "os.scandir" else [])):
+                    raise PermissionError(f"sandbox: {event} on {path} denied")
+        elif event in ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn"):
+            raise PermissionError("sandbox: process creation is disabled (no Landlock on this kernel)")
+
+    sys.addaudithook(hook)
+    return "audit-hook"
+
+
+def apply_sandbox(root: str) -> str:
+    """Landlock binds the calling thread and every thread or process it creates
+    later; the runner has a single thread at this point (reported)."""
+    try:
+        threads = len(os.listdir("/proc/self/task"))
+    except OSError:
+        threads = -1
+    try:
+        return _landlock(root) + f" threads={threads}"
+    except Exception as exc:  # noqa: BLE001 - fall back to the weaker audit hook
+        return _audit_fallback(root) + f" threads={threads} (Landlock failed: {exc})"
+
+
 def main() -> None:
     fin = os.fdopen(os.dup(0), "rb", buffering=0)
     fout = os.fdopen(os.dup(1), "wb", buffering=0)
@@ -130,12 +284,13 @@ def main() -> None:
     sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != here]
     header, _ = read_msg(fin)
     root = header.get("root")
-    if root and root not in sys.path:
-        sys.path.insert(0, root)
     try:
         import torch
 
         torch.set_num_threads(int(os.environ.get("GYM_METHOD_THREADS", "1")))
+        sandbox = apply_sandbox(root or os.getcwd())
+        if root and root not in sys.path:
+            sys.path.insert(0, root)
         spec = importlib.util.spec_from_file_location("submitted_method", header["module"])
         module = importlib.util.module_from_spec(spec)
         sys.modules["submitted_method"] = module
@@ -145,7 +300,7 @@ def main() -> None:
     except BaseException:
         write_msg(fout, {"type": "init_failed", "error": traceback.format_exc()[-4000:]})
         return
-    write_msg(fout, {"type": "ready"})
+    write_msg(fout, {"type": "ready", "sandbox": sandbox})
 
     while True:
         try:

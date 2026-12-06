@@ -8,16 +8,29 @@ OMEGA replaces it by the anchor
           s.t.      ||x - x~0|| <= sqrt(2 kappa) * sigma_t / |A_t|            (KL <= kappa, Eq. A6)
 
 and samples x_{t-1} ~ N(A_t x^0 + C_t x_t, sigma_t^2 I) (Eq. 7).  The KL term
-and the trust region are computed in the backbone's (normalised) diffusion
-space, where the reverse kernels live.  R(x) is the structured objective of
-Appendix C.2 adapted to one vehicle: state consistency with the requested
-goal (quadratic penalty), clearance from the obstacle ([g]_+^2 penalty on the
-safety circles along the path) and motion smoothness (acceleration and jerk,
+and the trust region live in the backbone's (normalised) diffusion space,
+where the reverse kernels are defined.
+
+R(x) is the structured objective of Appendix C.2 adapted to one vehicle:
+state consistency with the requested goal (quadratic penalty, Eq. A7),
+clearance from the obstacle ([g]_+^2 penalty on points along the path, the
+safety-circle constraint of C.2) and motion smoothness (acceleration and jerk,
 including the junction with the observed history).
 
-The paper's two-phase Warmup / Rolling-Zero schedule is not used: the frozen
-backbone is trained with one noise level for the whole future, so every step
-is a full-horizon (Warmup-style) re-anchoring step.
+The anchor problem is solved to optimality, not approximated by a few
+gradient steps: goal and smoothness terms are exactly quadratic in the
+trajectory, so with the quadratic KL stabiliser and the ball constraint each
+step is a trust-region subproblem, solved exactly by an eigendecomposition and
+a bisection on the multiplier of the ball constraint.  The obstacle penalty is
+handled by Gauss-Newton iterations of that subproblem (each iterate feasible,
+accepted only if it improves the exact objective).  Without an obstacle one
+iteration is the exact argmax.
+
+kappa_t and lambda_t are held constant over steps (the paper indexes them by
+t without giving a schedule); the trust radius still scales with
+sigma_t / A_t as in Eq. A6.  The paper's two-phase Warmup / Rolling-Zero
+schedule is not used: the frozen backbone is trained with one noise level for
+the whole future, so every step is a full-horizon (Warmup-style) step.
 """
 
 from __future__ import annotations
@@ -27,17 +40,17 @@ import math
 import torch
 
 DEFAULTS = {
-    "kappa": 0.3,          # KL trust-region size per step (kappa_t held constant; radius scales with sigma_t/A_t)
+    "kappa": 0.03,         # KL trust-region size per step (radius = sqrt(2 kappa) sigma_t / A_t)
     "lam": 1.0,            # weight lambda_t of the objective
-    "inner_steps": 8,      # iterations of the projected ascent that solves Eq. 8
-    "eta0": 1.0,           # first ascent step length (normalised units), decays geometrically
-    "gamma": 0.6,
+    "gn_iters": 4,         # Gauss-Newton iterations for the obstacle term (1 is exact without obstacle)
+    "bisect_iters": 50,    # bisection steps for the trust-region multiplier
     "w_goal": 1.0,
     "w_obs": 1.0,
+    "obs_margin": 0.3,
     "w_smooth": 0.05,
     "clip_x0": 5.0,
-    "inpaint_goal": False,  # additionally pin the last frame to the goal (inpainting-style)
 }
+SUB = 5  # path interpolation points per frame interval (obstacle clearance)
 
 
 def coefficients(abar: torch.Tensor, i: int):
@@ -50,27 +63,43 @@ def coefficients(abar: torch.Tensor, i: int):
     return a_t, c_t, math.sqrt(max(var, 0.0))
 
 
-def path_points(x: torch.Tensor, sub: int = 5) -> torch.Tensor:
-    origin = torch.zeros(x.shape[0], 1, 2, dtype=x.dtype)
-    full = torch.cat([origin, x], 1)
-    a, b = full[:, :-1], full[:, 1:]
-    al = torch.arange(sub, dtype=x.dtype) / sub
-    pts = a[:, :, None] + al[None, None, :, None] * (b - a)[:, :, None]
-    return torch.cat([pts.flatten(1, 2), full[:, -1:]], 1)
+_PATH_W: dict = {}
 
 
-def objective(task: dict, x: torch.Tensor, cfg: dict) -> torch.Tensor:
-    """Structured objective R(x) on physical trajectories [n, 16, 2]."""
+def path_weights(dtype=torch.float64) -> torch.Tensor:
+    """[81, 16] linear map from the 16 future frames to the points along the
+    path (origin -> frame 1 -> ... -> frame 16, SUB points per interval)."""
+    if dtype not in _PATH_W:
+        _PATH_W[dtype] = _build_path_weights(dtype)
+    return _PATH_W[dtype]
+
+
+def _build_path_weights(dtype) -> torch.Tensor:
+    rows = []
+    for k in range(16):
+        for j in range(SUB):
+            a = j / SUB
+            w = torch.zeros(16, dtype=dtype)
+            if k > 0:
+                w[k - 1] += 1.0 - a  # segment start (frame k; k = 0 is the origin)
+            w[k] += a
+            rows.append(w)
+    last = torch.zeros(16, dtype=dtype)
+    last[15] = 1.0
+    rows.append(last)
+    return torch.stack(rows)
+
+
+def path_points(x: torch.Tensor) -> torch.Tensor:
+    return torch.einsum("jf,nfc->njc", path_weights(x.dtype), x)
+
+
+def objective_smooth_goal(task: dict, x: torch.Tensor, cfg: dict) -> torch.Tensor:
+    """Quadratic part of R(x): goal state consistency + smoothness, [n]."""
     r = torch.zeros(x.shape[0], dtype=x.dtype)
     if task.get("goal") is not None:
         g = torch.tensor(task["goal"], dtype=x.dtype)
         r = r - cfg["w_goal"] * ((x[:, -1] - g) ** 2).sum(-1) / float(task["goal_radius"]) ** 2
-    obs = task.get("obstacle")
-    if obs is not None:
-        c = torch.tensor(obs["center"], dtype=x.dtype)
-        rad = float(obs["radius"])
-        d = ((path_points(x) - c) ** 2).sum(-1).add(1e-6).sqrt()
-        r = r - cfg["w_obs"] * (torch.relu(rad + 0.3 - d) ** 2).sum(-1) / rad**2
     hist = torch.tensor(task["history"], dtype=x.dtype)
     full = torch.cat([hist[-3:].unsqueeze(0).expand(x.shape[0], -1, -1), x], 1)
     dt = float(task["dt"])
@@ -81,41 +110,143 @@ def objective(task: dict, x: torch.Tensor, cfg: dict) -> torch.Tensor:
     return r
 
 
-def solve_anchor(x0: torch.Tensor, f, steps: int, eta0: float, gamma: float, radius) -> torch.Tensor:
-    """Projected, monotone normalised-gradient ascent on the per-sample objective f."""
-    x = x0.clone()
-    with torch.no_grad():
-        best = f(x)
-    for k in range(steps):
-        xr = x.detach().requires_grad_(True)
-        with torch.enable_grad():
-            (g,) = torch.autograd.grad(f(xr).sum(), xr)
-        gn = g.flatten(1).norm(dim=1).clamp_min(1e-12).view(-1, 1, 1)
-        cand = x + (eta0 * gamma**k) * g / gn
-        if radius is not None:
-            delta = cand - x0
-            dn = delta.flatten(1).norm(dim=1).view(-1, 1, 1)
-            cand = x0 + delta * torch.clamp(radius / dn.clamp_min(1e-12), max=1.0)
-        with torch.no_grad():
-            fc = f(cand)
-        better = fc > best
-        x = torch.where(better.view(-1, 1, 1), cand, x)
-        best = torch.where(better, fc, best)
-    return x.detach()
+def objective_obstacle(task: dict, x: torch.Tensor, cfg: dict) -> torch.Tensor:
+    obs = task.get("obstacle")
+    if obs is None:
+        return torch.zeros(x.shape[0], dtype=x.dtype)
+    c = torch.tensor(obs["center"], dtype=x.dtype)
+    rad = float(obs["radius"])
+    d = ((path_points(x) - c) ** 2).sum(-1).add(1e-9).sqrt()
+    return -cfg["w_obs"] * (torch.relu(rad + cfg["obs_margin"] - d) ** 2).sum(-1) / rad**2
 
 
-def omega_anchor(x0, a_t, s_t, task, mean, std, cfg):
+def objective(task: dict, x: torch.Tensor, cfg: dict) -> torch.Tensor:
+    """Structured objective R(x) on physical trajectories [n, 16, 2] (higher is better)."""
+    return objective_smooth_goal(task, x, cfg) + objective_obstacle(task, x, cfg)
+
+
+def solve_trust_region(M: torch.Tensor, b: torch.Tensor, c: float, rho: float, iters: int) -> torch.Tensor:
+    """argmax_d  b^T d - 1/2 d^T M d - c ||d||^2   s.t. ||d|| <= rho.
+
+    ``M`` is PSD, either shared ``[D, D]`` or per sample ``[n, D, D]``;
+    ``b`` is ``[n, D]``.  Exact: d(mu) = (M + 2(c + mu) I)^{-1} b with the
+    smallest mu >= 0 such that ||d(mu)|| <= rho (bisection on mu)."""
+    lam, Q = torch.linalg.eigh(M)
+    lam = lam.clamp_min(0.0)
+    if M.dim() == 2:
+        beta = b @ Q
+        lam = lam.expand(b.shape[0], -1)
+    else:
+        beta = torch.einsum("nij,ni->nj", Q, b)
+
+    def step(mu):
+        return beta / (lam + 2.0 * c + 2.0 * mu[:, None])
+
+    n = b.shape[0]
+    mu = torch.zeros(n, dtype=b.dtype)
+    over = step(mu).norm(dim=-1) > rho
+    if bool(over.any()):
+        lo = torch.zeros(n, dtype=b.dtype)
+        hi = beta.norm(dim=-1) / (2.0 * rho) + 1e-12  # ||d(hi)|| <= ||b|| / (2 hi) = rho
+        for _ in range(iters):
+            mid = 0.5 * (lo + hi)
+            big = step(mid).norm(dim=-1) > rho
+            lo = torch.where(big, mid, lo)
+            hi = torch.where(big, hi, mid)
+        mu = torch.where(over, hi, mu)
+    coef = step(mu)
+    if M.dim() == 2:
+        return coef @ Q.T
+    return torch.einsum("nij,nj->ni", Q, coef)
+
+
+class Guide:
+    """Per-task OMEGA re-anchoring operator (Eq. 8 solved exactly)."""
+
+    def __init__(self, task: dict, mean: torch.Tensor, std: torch.Tensor, cfg: dict) -> None:
+        self.task, self.cfg = task, cfg
+        self.m = mean.reshape(-1).double()
+        self.s = std.reshape(-1).double()
+        self.lam = float(cfg["lam"])
+
+        # R_q(m + s u) = -1/2 u^T H u + h^T u + const  (exact: R_q is quadratic in x)
+        def rq(flat):
+            return objective_smooth_goal(task, flat.view(1, 16, 2), cfg)[0]
+
+        z = torch.zeros(32, dtype=torch.float64)
+        q = torch.autograd.functional.jacobian(rq, z)
+        P = -torch.autograd.functional.hessian(rq, z)
+        P = 0.5 * (P + P.T)
+        self.H = self.s[:, None] * P * self.s[None, :]
+        self.h = self.s * (q - P @ self.m)
+        obs = task.get("obstacle")
+        self.obs = None
+        if obs is not None:
+            self.obs = (torch.tensor(obs["center"], dtype=torch.float64), float(obs["radius"]))
+            self.W = path_weights()  # [81, 16]
+
+    def phys(self, U: torch.Tensor) -> torch.Tensor:
+        return (U * self.s + self.m).view(-1, 16, 2)
+
+    def value(self, U: torch.Tensor, U0: torch.Tensor, c: float) -> torch.Tensor:
+        return self.lam * objective(self.task, self.phys(U), self.cfg) - c * ((U - U0) ** 2).sum(-1)
+
+    def _obstacle_model(self, U: torch.Tensor):
+        """Residuals e_j = r + margin - d_j along the path and their gradients wrt u."""
+        center, rad = self.obs
+        x = self.phys(U)
+        p = torch.einsum("jf,nfc->njc", self.W, x)
+        diff = p - center
+        d = diff.pow(2).sum(-1).add(1e-12).sqrt()
+        e = rad + self.cfg["obs_margin"] - d
+        nvec = diff / d[..., None]  # dd/dp
+        # de_j/du_{f,c} = -W[j,f] * n_{j,c} * s_{f,c}
+        grad = -(self.W[None, :, :, None] * nvec[:, :, None, :]) * self.s.view(1, 1, 16, 2)
+        return e, grad.reshape(U.shape[0], -1, 32)
+
+    def anchor(self, x0: torch.Tensor, a_t: float, s_t: float) -> torch.Tensor:
+        cfg = self.cfg
+        if s_t <= 0.0 or cfg["kappa"] <= 0.0 or a_t <= 1e-12:
+            return x0  # zero-variance step: any anchor change has infinite KL
+        c = a_t**2 / (2.0 * s_t**2)
+        rho = math.sqrt(2.0 * cfg["kappa"]) * s_t / a_t
+        n = x0.shape[0]
+        U0 = x0.reshape(n, 32).double()
+        g_q = self.h[None, :] - U0 @ self.H  # gradient of R_q at U0 (H symmetric)
+        best_val = self.value(U0, U0, c)
+        best = torch.zeros_like(U0)
+        if self.obs is None:
+            cand = solve_trust_region(self.lam * self.H, self.lam * g_q, c, rho, cfg["bisect_iters"])
+            val = self.value(U0 + cand, U0, c)
+            better = val > best_val
+            best = torch.where(better[:, None], cand, best)
+        else:
+            w = 2.0 * cfg["w_obs"] / self.obs[1] ** 2
+            cur = torch.zeros_like(U0)  # linearisation point (latest iterate)
+            for _ in range(int(cfg["gn_iters"])):
+                e, A = self._obstacle_model(U0 + cur)
+                act = (e > 0).double()
+                if not bool(act.any()):  # obstacle inactive everywhere: plain quadratic subproblem
+                    cand = solve_trust_region(self.lam * self.H, self.lam * g_q, c, rho, cfg["bisect_iters"])
+                else:
+                    Aw = A * act[..., None]
+                    Ho = w * torch.bmm(Aw.transpose(1, 2), A)
+                    go = -w * torch.einsum("nj,nja->na", act * (e - torch.einsum("nja,na->nj", A, cur)), A)
+                    cand = solve_trust_region(self.lam * (self.H[None] + Ho), self.lam * (g_q + go), c, rho, cfg["bisect_iters"])
+                val = self.value(U0 + cand, U0, c)
+                better = val > best_val
+                best = torch.where(better[:, None], cand, best)
+                best_val = torch.where(better, val, best_val)
+                if float((cand - cur).abs().max()) < 1e-7:
+                    break
+                cur = cand
+        return (U0 + best).view_as(x0).to(x0.dtype)
+
+
+def omega_anchor(x0, a_t, s_t, task, mean, std, cfg, guide: Guide | None = None):
     """KL-bounded re-anchoring of one reverse step (Eq. 8 with the Euclidean form A9)."""
-    if s_t <= 0.0 or cfg["kappa"] <= 0.0:
-        return x0  # zero-variance step: any anchor change has infinite KL
-    kl_coef = a_t**2 / (2.0 * s_t**2)
-    radius = math.sqrt(2.0 * cfg["kappa"]) * s_t / a_t if a_t > 1e-12 else None
-    lam = cfg["lam"]
-
-    def f(x):
-        return lam * objective(task, x * std + mean, cfg) - kl_coef * ((x - x0) ** 2).sum((1, 2))
-
-    return solve_anchor(x0, f, cfg["inner_steps"], cfg["eta0"], cfg["gamma"], radius)
+    guide = guide if guide is not None else Guide(task, mean, std, {**DEFAULTS, **cfg})
+    return guide.anchor(x0, a_t, s_t)
 
 
 def sample(task: dict, denoiser, n_samples: int, generator: torch.Generator, config: dict):
@@ -125,9 +256,7 @@ def sample(task: dict, denoiser, n_samples: int, generator: torch.Generator, con
     std = torch.tensor(task["normalization"]["std"], dtype=torch.float32)
     steps = int(task["diffusion"]["num_steps"])
     n = n_samples
-    goal_n = None
-    if cfg["inpaint_goal"] and task.get("goal") is not None:
-        goal_n = (torch.tensor(task["goal"], dtype=torch.float32) - mean[-1]) / std[-1]
+    guide = Guide(task, mean, std, cfg)
 
     x = torch.randn(n, 16, 2, generator=generator)
     for i in reversed(range(steps)):
@@ -135,11 +264,7 @@ def sample(task: dict, denoiser, n_samples: int, generator: torch.Generator, con
         ab = float(abar[i])
         x0 = ((x - math.sqrt(1.0 - ab) * eps) / math.sqrt(ab)).clamp(-cfg["clip_x0"], cfg["clip_x0"])
         a_t, c_t, s_t = coefficients(abar, i)
-        x0_hat = omega_anchor(x0, a_t, s_t, task, mean, std, cfg)
+        x0_hat = guide.anchor(x0, a_t, s_t)
         z = torch.randn(n, 16, 2, generator=generator) if i > 0 else torch.zeros(n, 16, 2)
         x = a_t * x0_hat + c_t * x + s_t * z
-        if goal_n is not None:
-            ab_prev = float(abar[i - 1]) if i > 0 else 1.0
-            noise = torch.randn(n, 2, generator=generator) if i > 0 else torch.zeros(n, 2)
-            x[:, -1] = math.sqrt(ab_prev) * goal_n + math.sqrt(1.0 - ab_prev) * noise
     return x * std + mean
