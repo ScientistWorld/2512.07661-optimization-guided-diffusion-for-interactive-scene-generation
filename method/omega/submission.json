@@ -1,0 +1,9 @@
+{
+  "name": "omega",
+  "module": "method/omega/sampler.py",
+  "function": "sample",
+  "config": {
+    "kappa": 0.3,
+    "lam": 1.0
+  }
+}

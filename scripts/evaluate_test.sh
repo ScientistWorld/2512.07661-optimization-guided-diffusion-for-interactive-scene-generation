@@ -1,64 +1,19 @@
 #!/bin/bash
-# Held-out test-slice evaluation. Mirrors scripts/evaluate.sh but writes
-# scoring/scores_test.json and uses eval/test/.
-
-set -e
-
-cd /home/user
-
+# Hidden test.  Runs with no arguments and scores every method on disk
+# (method/**/submission.json and outputs/*/submission.json) plus the
+# evaluator's fixed baselines on the hidden tasks held in eval/test/.
+# Writes scoring/scores_test.json.  Any stale score file is removed first; if
+# the evaluator itself fails, every method gets the worst value of every metric.
+cd "$(dirname "$0")/.."
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p scoring
-
-ARTIFACT_DIR="${1:-outputs/toy}"
-EVAL_KIND="${GYM_EVAL_KIND:-all}"
-
-run_toy() {
-  local artifact_dir="$1"
-  local experiment_name="$2"
-  local summary_path="$3"
-  shift 3
-  python eval/test/evaluate.py \
-    --kind toy \
-    --artifact-dir "$artifact_dir" \
-    --scores scoring/scores_test.json \
-    --summary "$summary_path" \
-    --experiment-name "$experiment_name" \
-    --method-source-scores scoring/scores_train.json \
-    "$@"
-}
-
-run_synthetic() {
-  local artifact_dir="$1"
-  shift
-  python eval/test/evaluate.py \
-    --kind synthetic_driving \
-    --artifact-dir "$artifact_dir" \
-    --scores scoring/scores_test.json \
-    --summary scoring/summary_synthetic_driving_test.json \
-    --experiment-name goal_conditioned_controllability \
-    --method-source-scores scoring/scores_train.json \
-    "$@"
-}
-
-case "$EVAL_KIND" in
-  synthetic_driving)
-    run_synthetic "$ARTIFACT_DIR" ${GYM_EVAL_APPEND:+--append}
-    ;;
-  toy)
-    run_toy "$ARTIFACT_DIR" "${GYM_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
-      scoring/summary_toy_test.json ${GYM_EVAL_APPEND:+--append}
-    ;;
-  toy_left)
-    run_toy "$ARTIFACT_DIR" appendix_toy_manifold_guidance_left \
-      scoring/summary_toy_left_test.json ${GYM_EVAL_APPEND:+--append}
-    ;;
-  all)
-    run_toy "${GYM_TOY_ARTIFACT_DIR:-outputs/toy}" appendix_toy_manifold_guidance \
-      scoring/summary_toy_test.json
-    run_toy "${GYM_TOY_LEFT_ARTIFACT_DIR:-outputs/toy_left}" appendix_toy_manifold_guidance_left \
-      scoring/summary_toy_left_test.json --append
-    ;;
-  *)
-    echo "unknown GYM_EVAL_KIND: $EVAL_KIND" >&2
-    exit 2
-    ;;
-esac
+rm -f scoring/scores_test.json scoring/summary_test.json
+if ! python eval/test/evaluate.py --scores scoring/scores_test.json --summary scoring/summary_test.json; then
+  echo "[evaluate_test] evaluator failed; writing worst values" >&2
+  rm -f scoring/scores_test.json
+  python3 eval/test/write_failed.py --scores scoring/scores_test.json
+fi
+if [ ! -s scoring/scores_test.json ]; then
+  python3 eval/test/write_failed.py --scores scoring/scores_test.json
+fi
+exit 0

@@ -1,19 +1,31 @@
 # Overview
 
-- **Paper ID:** <!-- e.g. 1706.03762 -->
-- **Title:** <!-- e.g. Attention Is All You Need -->
-- **Domain:** <!-- e.g. Computer Vision / Object Detection -->
-- **TL;DR:** <!-- One sentence: what this paper does and why it matters -->
+- **Paper ID:** 2512.07661
+- **Title:** Optimization-Guided Diffusion for Interactive Scene Generation (OMEGA)
+- **Domain:** Autonomous driving / diffusion-based scene generation / training-free guidance
+- **TL;DR:** Re-anchor every reverse diffusion step of a frozen scene generator
+  by a KL-bounded constrained optimisation so that generated driving scenes
+  satisfy structural, behavioural and user constraints without leaving the
+  learned data manifold.
 
 ## Short Summary
 
-<!-- 3-5 sentences covering the problem, approach, and main findings -->
+Diffusion scene generators produce realistic multi-agent futures but often
+violate physical constraints and cannot be steered to rare, user-specified
+behaviour.  OMEGA treats each reverse step as a Gaussian kernel anchored on
+the model's clean-sample estimate and moves that anchor to maximise a
+structured objective inside a KL trust region whose radius scales with the
+step's noise level.  On nuPlan and Waymo with the Nexus backbone it raises
+the scene valid rate (32% to 72% free exploration, 11% to 80% goal-conditioned)
+and, with a game-theoretic extension, produces more safety-critical
+interactions.  A 2-D toy (Appendix B) shows that unconstrained objective
+guidance leaves the data manifold while the KL-bounded version moves samples
+toward a low-density target and stays on it.
 
 ## Key Results
 
-<!-- 2-3 bullet points: main findings or numbers in bullet points -->
-# Overview
-
-The paper introduces OMEGA, a training-free optimization-guided sampler for diffusion-based interactive driving-scene generation. Instead of retraining the scene generator, OMEGA refines the clean-sample anchor at each reverse diffusion step with a KL-bounded trust region, improving physical validity, controllability, and adversarial scenario generation while staying close to the base model distribution.
-
-The paper reports large gains for a Nexus backbone on nuPlan and Waymo, including higher scene valid rates, better goal-conditioned generation, and more short-TTC adversarial interactions with maintained plausibility. This workspace currently reproduces the Appendix B toy experiment that isolates the central re-anchoring mechanism on a five-mode 2D diffusion model.
+- Goal-conditioned controllability on nuPlan: valid rate 11% (Nexus) to 80% (Nexus-Omega).
+- Removing the KL constraint collapses realism (Table 3 ablation; Appendix B toy).
+- This gym reproduces the claim on a scaled single-vehicle benchmark with a
+  frozen DDPM backbone, hidden test world and exact ground-truth conditional
+  futures (see `scoring/EXPERIMENTS.md`).

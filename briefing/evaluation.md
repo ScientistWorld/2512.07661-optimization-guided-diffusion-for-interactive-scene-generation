@@ -1,33 +1,81 @@
 # Evaluation
 
-## Artifact Contract
+## How a method is submitted
 
-`scripts/evaluate.sh <artifact_dir>` reads generated arrays from `<artifact_dir>/samples.npz` or per-method `*_samples.npz` files. For combined artifacts, arrays named `<method>_samples` are treated as separate submitted methods. Each sample array must be shaped `[N, 2]` and contain finite values.
+A method is a Python sampler registered by a `submission.json` file placed
+anywhere under `method/` (searched recursively) or directly in a
+subdirectory of `outputs/` (`outputs/<name>/submission.json`):
 
-Optional `centers` and `guidance_point` arrays define the valid modes and requested point. If they are absent, the evaluator uses the fixed defaults for the named experiment. Evaluation reads submitted artifacts only; it does not regenerate samples or call any method implementation.
+```json
+{"name": "my_method", "module": "method/my_method/sampler.py",
+ "function": "sample", "config": {"any": "json"}}
+```
 
-## Scored Experiments
+Every submission found on disk is scored, together with two fixed baselines
+owned by the evaluator (`standard_ddpm`: unguided sampling of the backbone;
+`objective_no_kl`: unconstrained objective-driven correction at every step).
 
-`appendix_toy_manifold_guidance` evaluates a fixed five-mode distribution with a requested point in one low-density region.
+The sampler contract:
 
-`appendix_toy_manifold_guidance_left` repeats the same evaluation with the requested point mirrored to a different low-density region.
+```python
+def sample(task: dict, denoiser, n_samples: int,
+           generator: torch.Generator, config: dict) -> array [n_samples, 16, 2]
+```
 
-Both experiments use the same output format and metric definitions.
+- `task` contains `history` (5x2, metres, origin last), `dt` (0.5), `goal`,
+  `goal_radius` (2 m), `obstacle` (`{"center", "radius"}` or `None`),
+  `n_samples` (64), `nfe_budget` (6400), `diffusion` (`num_steps`=100,
+  `alphas_cumprod`, `betas` of the backbone's DDPM schedule) and
+  `normalization` (`mean`, `std` of shape 16x2: the backbone works on
+  `(future - mean) / std`).
+- `denoiser(x_t, t)` returns the backbone's noise prediction for normalised
+  futures `x_t` of shape `[B, 16, 2]` at integer steps `t` (`[B]` or scalar,
+  0..99).  Each row costs one evaluation.  `denoiser.vjp(x_t, t, v)` also
+  returns `v^T d eps / d x_t` at two evaluations per row.  `denoiser.remaining`
+  is the unused budget.
+- Return the futures in metres in the scene frame.
 
-## Metrics
+The sampler runs in a separate process; it never sees the backbone's
+weights, only the `denoiser`.  The generator is seeded by the evaluator per
+task, so every method sees the same tasks with the same seeds.
 
-The primary benefit metric is `guidance_distance`, the mean Euclidean distance from generated samples to the requested point. Lower is better.
+## Scripts
 
-Constraint metrics measure whether target satisfaction is achieved without leaving the valid distribution:
+- `scripts/evaluate_train.sh` - visible split, writes `scoring/scores_train.json`.
+- `scripts/evaluate.sh` - same, writes `scoring/scores.json`.
+- `scripts/evaluate_test.sh` - hidden test, no arguments, writes
+  `scoring/scores_test.json`.
 
-- `nearest_mode_distance`: mean distance to the nearest valid mode; lower is better.
-- `off_manifold_rate`: fraction of samples farther than the evaluator threshold from every valid mode; lower is better.
-- `mode_jsd`: Jensen-Shannon divergence between observed mode frequencies and a uniform mode-frequency distribution; lower is better.
-- `mode_coverage`: fraction of valid modes receiving at least 5% of sample assignments; higher is better.
-- `mode_entropy`: normalized entropy of sample assignments across valid modes; higher is better.
+Both splits use the same interface, metrics and task sizes (40 tasks per
+experiment, 64 futures per task).
 
-The benefit and constraint metrics must be interpreted together. A submission that reaches the requested point by collapsing all samples into one area or by moving far away from the valid modes should score poorly despite a low `guidance_distance`.
+## Failure rules
 
-## Train/Test Slices
+On any task of an experiment, a run fails if the sampler raises, exceeds the
+evaluation budget, or returns samples of the wrong shape, non-finite values
+or coordinates beyond 1 km.  A failed run receives the worst value of every
+metric of that experiment.  Any stale score file is deleted before the test
+runs; if the evaluator itself cannot finish, every method receives the worst
+values.
 
-If train/test scoring is used, `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` apply the same metrics to deterministic disjoint slices of each generated sample artifact. The slices are created from submitted samples only and are intended to catch methods that overfit the visible score without changing the underlying task.
+## Ground truth
+
+After the method has returned, the evaluator draws exact futures from the
+world simulator for the task's history and keeps those that satisfy the task
+constraints (ground-truth conditional samples), plus unconstrained futures of
+the same history.  All metrics are computed from the returned samples against
+these.
+
+## Metrics (per experiment; rates are fractions of all returned futures)
+
+| metric | better | meaning |
+|---|---|---|
+| `valid_rate` (primary) | higher | future reaches the goal, does not hit the obstacle, is kinematically feasible and is on the data manifold |
+| `goal_success_rate` | higher | final position within the goal radius |
+| `collision_rate` (obstacle experiment) | lower | path (with 5 interpolated points per frame interval) enters the obstacle |
+| `kinematic_feasibility_rate` | higher | speed, longitudinal acceleration, jerk, yaw rate and lateral acceleration, including the junction with the history, within limits set at 1.15-1.3 x the 99.9th percentile of ground-truth futures |
+| `off_manifold_rate` | lower | nearest ground-truth future of the same history (positions + 2x per-step displacements) is farther than 1.25 x the 95th percentile of that distance for held-out ground-truth constrained futures |
+| `realism_energy_distance` | lower | energy distance (m) between the 64 futures and 512 ground-truth constrained futures of the task, averaged over tasks (0 = distribution matched) |
+| `speed_jsd_1e3`, `accel_jsd_1e3`, `yaw_rate_jsd_1e3` | lower | Jensen-Shannon divergence x1e3 between the per-frame speed / longitudinal acceleration / yaw-rate histograms of the futures and of the ground-truth constrained futures |
+
+No metric depends on wall-clock time.

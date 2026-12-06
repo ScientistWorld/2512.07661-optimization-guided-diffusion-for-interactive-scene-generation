@@ -1,28 +1,39 @@
-# Paper's Method
+# Method Summary (paper: OMEGA, arXiv 2512.07661)
 
-How the paper approaches the problem, i.e. the paper's core contributions.
+OMEGA is a training-free guidance layer for a frozen diffusion-based scene
+generator.  At each reverse step the backbone's noise prediction gives a
+clean-sample estimate x~0 (Eq. 4), and the DDPM reverse kernel is a Gaussian
+anchored on it, N(A_t x~0 + C_t x_t, sigma_t^2 I) (Eqs. 5-6).  OMEGA
+re-anchors the kernel: it solves
 
-## Key Contribution
+    x^0 = argmax_x  lambda_t R(x) - KL(P_t(x) || Q_t(x~0))   s.t.  KL <= kappa_t
 
-<!-- What is the paper's main contribution? -->
+(Eq. 8), where the KL between the two equal-covariance Gaussians is
+A_t^2 / (2 sigma_t^2) ||x - x~0||^2, i.e. a quadratic stabiliser plus a
+Euclidean trust region of radius sqrt(2 kappa_t) sigma_t / |A_t| (Eq. A9),
+and samples x_{t-1} from the re-anchored kernel.  Early, noisy steps allow
+large anchor moves whose effect on x_{t-1} is small; late steps confine the
+correction to a narrow ball around the model's prediction.  R(x) is a
+structured objective with penalties for kinematic consistency, rule
+compliance, collision avoidance, state (goal) consistency and smoothness.
+The paper also uses a two-phase Warmup / Rolling-Zero noise schedule and a
+game-theoretic attacker extension (OMEGA-Adv).
 
-## Approach
+## What this workspace implements
 
-<!-- How does the paper solve the problem? Key ideas, architecture, algorithm. -->
+`method/omega/sampler.py` implements the re-anchoring exactly as above on the
+trajectory benchmark: the anchor problem is solved in the backbone's
+normalised diffusion space by monotone projected gradient ascent (8
+iterations), with R = goal state-consistency penalty + obstacle clearance
+penalty ([g]_+^2 on points along the path) + acceleration/jerk smoothness
+including the junction with the observed history.  kappa and lambda are held
+constant over steps (the trust radius still scales with sigma_t/A_t) and are
+selected on the train split by `method/omega/tune.py`.
 
-## Main Claims
-
-<!-- What are the paper's central claims? Which are primary vs. secondary? -->
-# Method Summary
-
-OMEGA is a training-free guidance layer for diffusion-based multi-agent driving-scene generation. At each reverse diffusion step, the base denoiser predicts the clean scene anchor. OMEGA then solves a KL-bounded optimization problem that re-anchors the Gaussian reverse transition toward structurally preferred trajectories while keeping the new transition close to the original model transition.
-
-The paper instantiates the guidance objective with differentiable penalties and constraints for kinematic consistency, map/heading compliance, collision avoidance, state anchoring, and motion smoothness. The KL term is equivalent to a Euclidean trust region around the model-predicted clean sample, with a radius coupled to the reverse-step variance. This lets early denoising steps make larger global corrections and later steps make local corrections near the learned manifold.
-
-The full driving method also uses a two-phase noise schedule. The Warmup phase denoises full trajectories with mostly single-agent structural objectives to establish global motion. The Rolling-Zero phase then refines frames sequentially at low noise and introduces interaction terms against already-refined states.
-
-OMEGA-Adv extends the same re-anchoring framework to attacker-ego scenarios. It alternates ego and attacker best responses and adds a sensitivity term derived from the active collision-avoidance KKT multiplier so the attacker perturbs the ego in a direction that creates plausible, safety-critical interactions.
-
-## Reproduction Scope
-
-The public project page for this paper does not expose the Nexus checkpoint or OMEGA code. This environment therefore implements the paper's Appendix B controlled experiment: a lightweight DDPM trained on a five-mode 2D target distribution, sampled with standard DDPM, objective-only re-anchoring without the KL constraint, and KL-constrained OMEGA re-anchoring. This preserves the paper's core computation for the re-anchored reverse kernel and trust-region guidance, but does not reproduce the full nuPlan/Waymo Nexus experiments.
+Departures from the paper: one vehicle instead of multi-agent scenes, a small
+residual-MLP DDPM trained on a procedural world instead of Nexus on nuPlan,
+no Rolling-Zero phase (the backbone is trained with one noise level for the
+whole future, so every step is a full-horizon Warmup-style step), and no
+OMEGA-Adv experiment.  The Appendix B comparison (unguided sampling vs.
+objective-only re-anchoring vs. KL-bounded re-anchoring) is reproduced by the
+evaluator's two baselines against OMEGA.

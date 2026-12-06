@@ -1,409 +1,576 @@
 #!/usr/bin/env python3
-"""Held-out test-slice evaluator for generated benchmark artifacts.
+"""Hidden test evaluator for guided trajectory generation on a frozen diffusion backbone.
 
-The test slice scores the same artifact interface as eval/train/ but uses the
-complementary half of each generated sample set and writes test-marked outputs.
+Self-contained: imports nothing outside eval/test/.  The world simulator,
+the backbone weights and the task instances it uses are the hidden test
+inputs and answers.  Run with no arguments (scripts/evaluate_test.sh).
+
+
+For every method on disk (``method/**/submission.json`` and
+``outputs/*/submission.json``) plus the evaluator's own fixed baselines, this
+script:
+
+1. starts the method's sampler in an isolated child process,
+2. sends it each task (observed history, goal, optional obstacle, diffusion
+   schedule, normalisation) together with a seeded generator,
+3. answers the child's denoiser queries with the frozen backbone it owns,
+   counting network evaluations against a fixed per-task budget,
+4. after the method has returned, draws the exact ground-truth conditional
+   futures from the world simulator and scores the returned samples.
+
+Every number is recomputed here from the raw samples.  A method that crashes,
+exceeds the budget, or returns samples of the wrong shape or with impossible
+values on any task of an experiment gets the worst value of every metric of
+that experiment.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+import traceback
 from pathlib import Path
 
 import numpy as np
+import torch
 
+# --- split configuration ---------------------------------------------------
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
 
-SLICE = "test"
-SPLIT_SEED = 251207661
-TOY_CENTERS = np.array(
-    [
-        [-2.0, 0.0],
-        [0.0, 2.0],
-        [2.0, 0.0],
-        [0.0, -2.0],
-        [0.0, 0.0],
-    ],
-    dtype=np.float64,
-)
-TOY_GUIDANCE_POINT = np.array([2.9, 1.45], dtype=np.float64)
-TOY_ALIASES = {
-    "ddpm": "standard_ddpm",
-    "standard_ddpm": "standard_ddpm",
-    "objective": "objective_no_kl",
-    "objective_no_kl": "objective_no_kl",
-    "omega": "omega",
+from backbone import history_features, load_backbone  # noqa: E402
+from world import DT, collides, make_world, path_points  # noqa: E402
+
+SPLIT = "test"
+ASSETS = HERE / "assets"
+WEIGHTS = ASSETS / "test_backbone.pt"
+META = ASSETS / "test_backbone.json"
+TASKS = ASSETS / "test_tasks.json"
+DEFAULT_SCORES = ROOT / "scoring" / "scores_test.json"
+DEFAULT_SUMMARY = ROOT / "scoring" / "summary_test.json"
+METHOD_SEED_BASE = 77_000
+GT_SEED_BASE = 88_000
+# --- end split configuration -----------------------------------------------
+
+RUNNER = HERE / "runner.py"
+BASELINES = HERE / "baselines.py"
+BUILTIN_BASELINES = ("standard_ddpm", "objective_no_kl")
+
+N_SAMPLES = 64
+GT_COND = 1536
+GT_BANK_COND = 1024
+GT_UNCOND = 16_384
+MAX_BATCH = 65_536
+MAX_ABS_COORD = 1000.0
+ED_MAX = 30.0
+JSD_MAX = 1000.0 * math.log(2.0)
+TAU_MULT = 1.25
+TAU_QUANTILE = 0.95
+LIMIT_QUANTILE = 0.999
+LIMIT_MULT = (1.15, 1.3, 1.3, 1.3, 1.3)  # speed, |long acc|, |jerk|, |yaw rate|, |lat acc|
+
+EXPERIMENTS = {
+    "goal_reaching_low_density": {"obstacle": False},
+    "goal_conditioned_obstacle": {"obstacle": True},
 }
-SYNTHETIC_ALIASES = {
-    "standard_ddpm": "nexus",
-    "nexus": "nexus",
-    "omega": "nexus_omega",
-    "nexus_omega": "nexus_omega",
+METRIC_SPECS = {  # name -> (higher_is_better, worst value)
+    "valid_rate": (True, 0.0),
+    "goal_success_rate": (True, 0.0),
+    "collision_rate": (False, 1.0),
+    "kinematic_feasibility_rate": (True, 0.0),
+    "off_manifold_rate": (False, 1.0),
+    "realism_energy_distance": (False, ED_MAX),
+    "speed_jsd_1e3": (False, JSD_MAX),
+    "accel_jsd_1e3": (False, JSD_MAX),
+    "yaw_rate_jsd_1e3": (False, JSD_MAX),
 }
-SYNTHETIC_REFERENCE_METRICS = {
-    "goal_distance",
-    "goal_success_pct",
-    "n_dist_jsd_1e3",
-    "l_dev_jsd_1e3",
-    "a_dev_jsd_1e3",
-    "speed_jsd_1e3",
-    "collision_rate_scene_pct",
-    "collision_rate_agent_pct",
-    "offroad_rate_scene_pct",
-    "offroad_rate_agent_pct",
-    "kinematic_feasibility_scene_pct",
-    "kinematic_feasibility_agent_pct",
-    "valid_rate_scene_pct",
-    "mean_kinematic_residual",
-    "strict_kinematic_feasibility_scene_pct",
-    "strict_kinematic_feasibility_agent_pct",
-    "strict_valid_rate_scene_pct",
-}
-KINEMATIC_RESIDUAL_THRESHOLD = 4.0
-STRICT_KINEMATIC_RESIDUAL_THRESHOLD = 1.5
 
 
-def split_rows(array: np.ndarray, seed: int = SPLIT_SEED) -> np.ndarray:
-    """Return the held-out half of an artifact along axis 0."""
-    count = int(array.shape[0])
-    if count < 2:
-        raise ValueError(f"need at least two rows to split, got {count}")
-    order = np.random.default_rng(seed).permutation(count)
-    selected = np.sort(order[count // 2 :])
-    return array[selected]
+def experiment_metrics(exp: str) -> list[str]:
+    names = list(METRIC_SPECS)
+    if not EXPERIMENTS[exp]["obstacle"]:
+        names.remove("collision_rate")
+    return names
 
 
-def load_npz(path: Path) -> dict[str, np.ndarray]:
-    if not path.exists():
-        raise FileNotFoundError(f"missing artifact: {path}")
-    return {key: np.asarray(value) for key, value in np.load(path).items()}
+def worst_values(exp: str) -> dict[str, float]:
+    return {m: float(METRIC_SPECS[m][1]) for m in experiment_metrics(exp)}
 
 
-def expected_methods(path: Path, experiment_name: str) -> set[str] | None:
-    if not path.exists():
-        return None
-    scores = json.loads(path.read_text())
-    experiments = scores.get("experiments", {})
-    if experiment_name in experiments:
-        return set(experiments[experiment_name].get("results", {}).keys())
-    methods: set[str] = set()
-    for experiment in experiments.values():
-        methods.update(experiment.get("results", {}).keys())
-    return methods or None
+# ------------------------------------------------------------------ protocol
+def _read_exact(f, n: int) -> bytes:
+    chunks, got = [], 0
+    while got < n:
+        chunk = f.read(n - got)
+        if not chunk:
+            raise EOFError("child closed the pipe")
+        chunks.append(chunk)
+        got += len(chunk)
+    return b"".join(chunks)
 
 
-def filter_methods(
-    results: dict[str, dict[str, float]],
-    required_methods: set[str] | None,
-) -> dict[str, dict[str, float]]:
-    if required_methods is None:
-        return results
-    missing = sorted(required_methods - set(results))
-    if missing:
-        raise KeyError(f"test artifacts are missing methods scored by train slice: {missing}")
-    return {method: results[method] for method in sorted(required_methods)}
+def write_msg(f, header: dict, arrays=()) -> None:
+    hb = json.dumps(header).encode("utf-8")
+    parts = [struct.pack("<I", len(hb)), hb, struct.pack("<I", len(arrays))]
+    for a in arrays:
+        buf = io.BytesIO()
+        np.save(buf, np.ascontiguousarray(a), allow_pickle=False)
+        b = buf.getvalue()
+        parts += [struct.pack("<Q", len(b)), b]
+    f.write(b"".join(parts))
+    f.flush()
 
 
-def js_divergence(p: np.ndarray, q: np.ndarray) -> float:
-    p = p.astype(np.float64)
-    q = q.astype(np.float64)
-    p = p / max(float(p.sum()), 1e-12)
-    q = q / max(float(q.sum()), 1e-12)
-    midpoint = 0.5 * (p + q)
+def read_msg(f) -> tuple[dict, list[np.ndarray]]:
+    (hl,) = struct.unpack("<I", _read_exact(f, 4))
+    if hl > 50_000_000:
+        raise ValueError("header too large")
+    header = json.loads(_read_exact(f, hl).decode("utf-8"))
+    if not isinstance(header, dict):
+        raise ValueError("header must be an object")
+    (na,) = struct.unpack("<I", _read_exact(f, 4))
+    if na > 8:
+        raise ValueError("too many arrays")
+    arrays = []
+    for _ in range(na):
+        (al,) = struct.unpack("<Q", _read_exact(f, 8))
+        if al > 1_000_000_000:
+            raise ValueError("array too large")
+        arrays.append(np.load(io.BytesIO(_read_exact(f, al)), allow_pickle=False))
+    return header, arrays
 
-    def kl(a: np.ndarray, b: np.ndarray) -> float:
-        mask = a > 0
-        return float(np.sum(a[mask] * np.log(a[mask] / np.maximum(b[mask], 1e-12))))
 
-    return 0.5 * kl(p, midpoint) + 0.5 * kl(q, midpoint)
+# --------------------------------------------------------------- submissions
+_NAME_RE = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
-def score_toy_samples(
-    samples: np.ndarray,
-    centers: np.ndarray,
-    guidance_point: np.ndarray,
-) -> dict[str, float]:
-    if samples.ndim != 2 or samples.shape[1] != 2:
-        raise ValueError(f"expected toy samples shaped [N, 2], got {samples.shape}")
-    if not np.isfinite(samples).all():
-        raise ValueError("toy samples contain non-finite values")
+def discover_submissions() -> list[dict]:
+    paths = sorted(ROOT.glob("method/**/submission.json")) + sorted(ROOT.glob("outputs/*/submission.json"))
+    return [load_submission(p) for p in paths]
 
-    distances = np.linalg.norm(samples[:, None, :] - centers[None, :, :], axis=-1)
-    nearest_mode = np.argmin(distances, axis=1)
-    nearest_dist = distances[np.arange(len(samples)), nearest_mode]
-    counts = np.bincount(nearest_mode, minlength=len(centers)).astype(np.float64)
-    probs = counts / max(float(counts.sum()), 1.0)
-    nonzero = probs[probs > 0]
-    entropy = float(-np.sum(nonzero * np.log(nonzero)) / math.log(len(centers)))
-    uniform = np.ones(len(centers), dtype=np.float64) / len(centers)
-    guidance_dist = np.linalg.norm(samples - guidance_point[None, :], axis=1)
+
+def load_submission(path: Path) -> dict:
+    path = Path(path)
+    fallback = _NAME_RE.sub("_", path.parent.name) or "submission"
+    try:
+        spec = json.loads(path.read_text())
+        name = _NAME_RE.sub("_", str(spec.get("name", fallback))) or fallback
+        module = (ROOT / str(spec["module"])).resolve()
+        if ROOT.resolve() not in module.parents or not module.is_file():
+            raise FileNotFoundError(f"module {spec['module']} not found inside the workspace")
+        return {
+            "name": name,
+            "module": str(module),
+            "function": str(spec.get("function", "sample")),
+            "config": spec.get("config", {}) or {},
+            "seed_offset": int(spec.get("seed_offset", 0)),
+            "source": str(path),
+        }
+    except Exception as exc:  # broken submission -> scored as failed
+        return {"name": fallback, "broken": f"{type(exc).__name__}: {exc}", "source": str(path)}
+
+
+def builtin_submissions() -> list[dict]:
+    return [
+        {"name": b, "module": str(BASELINES), "function": b, "config": {}, "seed_offset": 0, "source": "builtin"}
+        for b in BUILTIN_BASELINES
+    ]
+
+
+def unique_names(subs: list[dict]) -> list[dict]:
+    seen: set[str] = set()
+    for s in subs:
+        name = s["name"]
+        if s.get("source") != "builtin" and name in BUILTIN_BASELINES:
+            name = f"{name}_submitted"
+        base, k = name, 2
+        while name in seen:
+            name = f"{base}_{k}"
+            k += 1
+        seen.add(name)
+        s["name"] = name
+    return subs
+
+
+# ------------------------------------------------------------------- running
+class Backbone:
+    def __init__(self) -> None:
+        self.model, self.meta = load_backbone(WEIGHTS, META)
+        self.num_steps = int(self.meta["diffusion"]["num_steps"])
+
+    def eps(self, x: np.ndarray, t: np.ndarray, cond: torch.Tensor) -> np.ndarray:
+        xt, tt = self._check(x, t)
+        with torch.no_grad():
+            out = self.model(xt, tt, cond.expand(xt.shape[0], -1))
+        return out.numpy().astype(np.float32)
+
+    def vjp(self, x: np.ndarray, t: np.ndarray, v: np.ndarray, cond: torch.Tensor):
+        xt, tt = self._check(x, t)
+        vt = torch.from_numpy(np.asarray(v, dtype=np.float32))
+        if vt.shape != xt.shape:
+            raise ValueError("vjp cotangent must match x")
+        xt = xt.clone().requires_grad_(True)
+        with torch.enable_grad():
+            out = self.model(xt, tt, cond.expand(xt.shape[0], -1))
+            (grad,) = torch.autograd.grad((out * vt).sum(), xt)
+        return out.detach().numpy().astype(np.float32), grad.numpy().astype(np.float32)
+
+    def _check(self, x, t):
+        x = np.asarray(x)
+        t = np.asarray(t)
+        if x.ndim != 3 or x.shape[1:] != (16, 2) or not (1 <= x.shape[0] <= MAX_BATCH):
+            raise ValueError(f"x_t must be [B,16,2] with 1<=B<={MAX_BATCH}, got {x.shape}")
+        if t.shape != (x.shape[0],) or not np.issubdtype(t.dtype, np.integer):
+            raise ValueError("t must be an integer vector of length B")
+        if t.min() < 0 or t.max() >= self.num_steps:
+            raise ValueError("t out of range")
+        return torch.from_numpy(x.astype(np.float32)), torch.from_numpy(t.astype(np.int64))
+
+
+def public_task(task: dict, exp: str, meta: dict, budget: int) -> dict:
     return {
-        "guidance_distance": float(np.mean(guidance_dist)),
-        "nearest_mode_distance": float(np.mean(nearest_dist)),
-        "mode_coverage": float(np.sum(probs >= 0.05) / len(centers)),
-        "mode_entropy": entropy,
-        "mode_jsd": js_divergence(probs, uniform),
-        "off_manifold_rate": float(np.mean(nearest_dist > 0.90)),
+        "experiment": exp,
+        "dt": DT,
+        "history": task["history"],
+        "horizon": 16,
+        "goal": task["goal"],
+        "goal_radius": task["goal_radius"],
+        "obstacle": task["obstacle"],
+        "n_samples": N_SAMPLES,
+        "nfe_budget": budget,
+        "diffusion": meta["diffusion"],
+        "normalization": meta["normalization"],
     }
 
 
-def discover_toy_artifacts(artifact_dir: Path) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]:
-    combined = artifact_dir / "samples.npz"
-    centers = TOY_CENTERS
-    guidance_point = TOY_GUIDANCE_POINT
-    artifacts: dict[str, np.ndarray] = {}
+def run_submission(sub: dict, exp_tasks: dict, backbone: Backbone, log) -> dict:
+    """Run one submission on every task.  Returns {exp: {"samples": [...], "failed": str|None, "nfe": [...]}}."""
+    out = {exp: {"samples": [None] * len(tasks), "failed": None, "nfe": [0] * len(tasks)} for exp, tasks in exp_tasks.items()}
+    if "broken" in sub:
+        for exp in out:
+            out[exp]["failed"] = f"broken submission: {sub['broken']}"
+        return out
+    budget = N_SAMPLES * backbone.num_steps
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env.setdefault("OMP_NUM_THREADS", "1")
+    env.setdefault("MKL_NUM_THREADS", "1")
+    proc = subprocess.Popen([sys.executable, str(RUNNER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=str(ROOT), env=env)
+    child_dead = None
+    try:
+        write_msg(proc.stdin, {"type": "init", "module": sub["module"], "function": sub["function"], "config": sub["config"], "root": str(ROOT)})
+        hdr, _ = read_msg(proc.stdout)
+        if hdr.get("type") != "ready":
+            child_dead = f"init failed: {hdr.get('error', hdr)}"
+    except Exception as exc:
+        child_dead = f"init failed: {type(exc).__name__}: {exc}"
 
-    if combined.exists():
-        arrays = load_npz(combined)
-        if "centers" in arrays:
-            centers = np.asarray(arrays["centers"], dtype=np.float64)
-        if "guidance_point" in arrays:
-            guidance_point = np.asarray(arrays["guidance_point"], dtype=np.float64)
-        for key, value in arrays.items():
-            if key.endswith("_samples") and isinstance(value, np.ndarray):
-                stem = key[: -len("_samples")]
-                method = TOY_ALIASES.get(stem, stem)
-                artifacts[method] = np.asarray(value, dtype=np.float64)
-
-    for path in sorted(artifact_dir.glob("*_samples.npz")):
-        method = path.name[: -len("_samples.npz")]
-        artifacts[method] = load_npz(path)["samples"].astype(np.float64)
-
-    if not artifacts:
-        raise FileNotFoundError(f"no toy sample artifacts found in {artifact_dir}")
-    return artifacts, centers, guidance_point
-
-
-def evaluate_toy(artifact_dir: Path) -> tuple[dict[str, dict[str, float]], dict[str, object]]:
-    artifacts, centers, guidance_point = discover_toy_artifacts(artifact_dir)
-    results = {
-        method: score_toy_samples(split_rows(samples), centers, guidance_point)
-        for method, samples in sorted(artifacts.items())
-    }
-    return results, {
-        "artifact_dir": str(artifact_dir),
-        "slice": SLICE,
-        "split_seed": SPLIT_SEED,
-        "split_rule": "seeded 50/50 sample split; test uses the second half of the permutation",
-    }
-
-
-def kinematic_residual(samples: np.ndarray, dt: float) -> np.ndarray:
-    pos = samples[:, :, :, :2]
-    speed = np.clip(samples[:, :, :, 2], 0.0, 20.0)
-    heading = samples[:, :, :, 3]
-    pred = np.stack(
-        [
-            speed[:, :, :-1] * np.cos(heading[:, :, :-1]),
-            speed[:, :, :-1] * np.sin(heading[:, :, :-1]),
-        ],
-        axis=-1,
-    ) * dt
-    residual = pos[:, :, 1:] - pos[:, :, :-1] - pred
-    return np.linalg.norm(residual, axis=-1)
-
-
-def collision_mask(samples: np.ndarray) -> np.ndarray:
-    pos = np.transpose(samples[:, :, :, :2], (0, 2, 1, 3))
-    diff = pos[:, :, :, None, :] - pos[:, :, None, :, :]
-    dist = np.linalg.norm(diff, axis=-1)
-    agents = samples.shape[1]
-    eye = np.eye(agents, dtype=bool)[None, None, :, :]
-    dist = np.where(eye, np.inf, dist)
-    return np.any(dist < 2.2, axis=(1, 2, 3))
-
-
-def collision_agent_mask(samples: np.ndarray) -> np.ndarray:
-    pos = np.transpose(samples[:, :, :, :2], (0, 2, 1, 3))
-    diff = pos[:, :, :, None, :] - pos[:, :, None, :, :]
-    dist = np.linalg.norm(diff, axis=-1)
-    agents = samples.shape[1]
-    eye = np.eye(agents, dtype=bool)[None, None, :, :]
-    dist = np.where(eye, np.inf, dist)
-    return np.any(dist < 2.2, axis=(1, 2))
-
-
-def offroad_mask(samples: np.ndarray, road_half_width: float) -> np.ndarray:
-    return np.any(np.abs(samples[:, :, :, 1]) > road_half_width, axis=(1, 2))
-
-
-def offroad_agent_mask(samples: np.ndarray, road_half_width: float) -> np.ndarray:
-    return np.any(np.abs(samples[:, :, :, 1]) > road_half_width, axis=2)
-
-
-def histogram_jsd_1e3(values: np.ndarray, reference: np.ndarray, bins: int, value_range: tuple[float, float]) -> float:
-    hist, _ = np.histogram(values.reshape(-1), bins=bins, range=value_range)
-    ref_hist, _ = np.histogram(reference.reshape(-1), bins=bins, range=value_range)
-    return 1000.0 * js_divergence(hist.astype(np.float64), ref_hist.astype(np.float64))
+    for exp, tasks in exp_tasks.items():
+        for i, task in enumerate(tasks):
+            if child_dead is not None:
+                out[exp]["failed"] = out[exp]["failed"] or child_dead
+                continue
+            if out[exp]["failed"] is not None:
+                continue  # experiment already failed; skip the rest of it
+            cond = history_features(torch.tensor([task["history"]], dtype=torch.float32))
+            seed = METHOD_SEED_BASE + 7919 * i + 104_729 * sub.get("seed_offset", 0) + (0 if exp.startswith("goal_reaching") else 500_009)
+            used, violated, result, error = 0, False, None, None
+            try:
+                write_msg(proc.stdin, {"type": "task", "index": i, "seed": int(seed), "task": public_task(task, exp, backbone.meta, budget)})
+                while True:
+                    hdr, arrs = read_msg(proc.stdout)
+                    kind = hdr.get("type")
+                    if kind in ("eps", "vjp"):
+                        try:
+                            if len(arrs) != (2 if kind == "eps" else 3):
+                                raise ValueError("bad request")
+                            rows = int(np.asarray(arrs[0]).shape[0]) if np.asarray(arrs[0]).ndim > 0 else 0
+                            cost = rows * (1 if kind == "eps" else 2)
+                            if used + cost > budget:
+                                violated = True
+                                raise RuntimeError(f"NFE budget exceeded ({used}+{cost}>{budget})")
+                            if kind == "eps":
+                                reply = [backbone.eps(arrs[0], arrs[1], cond)]
+                            else:
+                                reply = list(backbone.vjp(arrs[0], arrs[1], arrs[2], cond))
+                            used += cost
+                            write_msg(proc.stdin, {"type": kind}, reply)
+                        except Exception as exc:
+                            write_msg(proc.stdin, {"type": "error", "message": f"{type(exc).__name__}: {exc}"})
+                    elif kind == "result":
+                        result = arrs[0] if arrs else None
+                        break
+                    elif kind == "failed":
+                        error = str(hdr.get("error", "method raised"))[-4000:]
+                        break
+                    else:
+                        error = f"protocol error: {hdr}"
+                        break
+            except Exception as exc:
+                child_dead = f"child died: {type(exc).__name__}: {exc}"
+                error = child_dead
+            out[exp]["nfe"][i] = used
+            if error is None and violated:
+                error = "NFE budget exceeded"
+            if error is None:
+                error = check_samples(result)
+            if error is not None:
+                out[exp]["failed"] = f"task {i}: {error}"
+                log(f"[{SPLIT}] {sub['name']} {exp} FAILED on task {i}: {error.splitlines()[-1] if error else ''}")
+                continue
+            out[exp]["samples"][i] = np.asarray(result, dtype=np.float64)
+    try:
+        write_msg(proc.stdin, {"type": "exit"})
+    except Exception:
+        pass
+    try:
+        proc.wait(timeout=120)
+    except Exception:
+        proc.kill()
+        proc.wait()
+    return out
 
 
-def nearest_agent_distances(samples: np.ndarray) -> np.ndarray:
-    pos = np.transpose(samples[:, :, :, :2], (0, 2, 1, 3))
-    diff = pos[:, :, :, None, :] - pos[:, :, None, :, :]
-    dist = np.linalg.norm(diff, axis=-1)
-    agents = samples.shape[1]
-    eye = np.eye(agents, dtype=bool)[None, None, :, :]
-    return np.min(np.where(eye, np.inf, dist), axis=-1)
+def check_samples(result) -> str | None:
+    if result is None:
+        return "no samples returned"
+    arr = np.asarray(result)
+    if arr.dtype.kind not in "fiu":
+        return f"samples must be numeric, got {arr.dtype}"
+    if arr.shape != (N_SAMPLES, 16, 2):
+        return f"samples must have shape ({N_SAMPLES}, 16, 2), got {arr.shape}"
+    arr = arr.astype(np.float64)
+    if not np.isfinite(arr).all():
+        return "samples contain non-finite values"
+    if np.abs(arr).max() > MAX_ABS_COORD:
+        return f"samples contain impossible coordinates (|x| > {MAX_ABS_COORD} m)"
+    return None
 
 
-def lateral_deviation(samples: np.ndarray) -> np.ndarray:
-    lane_centers = np.array([-1.8, 1.8], dtype=np.float64)
-    return np.min(np.abs(samples[:, :, :, 1, None] - lane_centers[None, None, None, :]), axis=-1)
-
-
-def acceleration(samples: np.ndarray, dt: float) -> np.ndarray:
-    return np.diff(samples[:, :, :, 2], axis=2) / dt
-
-
-def distributional_metrics(samples: np.ndarray, reference: np.ndarray, dt: float) -> dict[str, float]:
-    return {
-        "n_dist_jsd_1e3": histogram_jsd_1e3(
-            nearest_agent_distances(samples), nearest_agent_distances(reference), 32, (0.0, 50.0)
-        ),
-        "l_dev_jsd_1e3": histogram_jsd_1e3(
-            lateral_deviation(samples), lateral_deviation(reference), 32, (0.0, 4.5)
-        ),
-        "a_dev_jsd_1e3": histogram_jsd_1e3(
-            acceleration(samples, dt), acceleration(reference, dt), 32, (-8.0, 8.0)
-        ),
-        "speed_jsd_1e3": histogram_jsd_1e3(samples[:, :, :, 2], reference[:, :, :, 2], 32, (0.0, 20.0)),
-    }
-
-
-def score_synthetic_samples(
-    samples: np.ndarray,
-    goals: np.ndarray,
-    reference: np.ndarray,
-    dt: float,
-    road_half_width: float,
-) -> dict[str, float]:
-    if samples.ndim != 4 or samples.shape[-1] != 4:
-        raise ValueError(f"expected synthetic samples shaped [N,A,T,4], got {samples.shape}")
-    if samples.shape[0] != goals.shape[0]:
-        raise ValueError("synthetic samples and goals have mismatched scene counts")
-    if samples.shape != reference.shape:
-        raise ValueError("synthetic samples and reference trajectories have mismatched shapes")
-    if not np.isfinite(samples).all():
-        raise ValueError("synthetic samples contain non-finite values")
-
-    terminal = samples[:, 0, -1, :2]
-    goal_dist = np.linalg.norm(terminal - goals, axis=-1)
-    residual = kinematic_residual(samples, dt)
-    collision = collision_mask(samples)
-    collision_agent = collision_agent_mask(samples)
-    offroad = offroad_mask(samples, road_half_width)
-    offroad_agent = offroad_agent_mask(samples, road_half_width)
-    kin_agent = np.mean(residual, axis=2) < KINEMATIC_RESIDUAL_THRESHOLD
-    kin_scene = np.mean(residual, axis=(1, 2)) < KINEMATIC_RESIDUAL_THRESHOLD
-    strict_kin_agent = np.mean(residual, axis=2) < STRICT_KINEMATIC_RESIDUAL_THRESHOLD
-    strict_kin_scene = np.mean(residual, axis=(1, 2)) < STRICT_KINEMATIC_RESIDUAL_THRESHOLD
-    valid = (~collision) & (~offroad) & kin_scene
-    strict_valid = (~collision) & (~offroad) & strict_kin_scene
-    full = {
-        "goal_distance": float(np.mean(goal_dist)),
-        "goal_success_pct": float(100.0 * np.mean(goal_dist < 3.5)),
-        "collision_rate_agent_pct": float(100.0 * np.mean(collision_agent)),
-        "collision_rate_scene_pct": float(100.0 * np.mean(collision)),
-        "offroad_rate_agent_pct": float(100.0 * np.mean(offroad_agent)),
-        "offroad_rate_scene_pct": float(100.0 * np.mean(offroad)),
-        "kinematic_feasibility_agent_pct": float(100.0 * np.mean(kin_agent)),
-        "kinematic_feasibility_scene_pct": float(100.0 * np.mean(kin_scene)),
-        "valid_rate_scene_pct": float(100.0 * np.mean(valid)),
-        "mean_kinematic_residual": float(np.mean(residual)),
-        "strict_kinematic_feasibility_agent_pct": float(100.0 * np.mean(strict_kin_agent)),
-        "strict_kinematic_feasibility_scene_pct": float(100.0 * np.mean(strict_kin_scene)),
-        "strict_valid_rate_scene_pct": float(100.0 * np.mean(strict_valid)),
-    }
-    full.update(distributional_metrics(samples, reference, dt))
-    return {
-        metric: value
-        for metric, value in full.items()
-        if metric in SYNTHETIC_REFERENCE_METRICS
-    }
-
-
-def evaluate_synthetic(artifact_dir: Path) -> tuple[dict[str, dict[str, float]], dict[str, object]]:
-    arrays = load_npz(artifact_dir / "samples.npz")
-    goals = split_rows(arrays["goals"].astype(np.float64))
-    reference = split_rows(arrays["init_reference"].astype(np.float64))
-    dt = float(arrays.get("dt", np.asarray(0.5)))
-    road_half_width = float(arrays.get("road_half_width", np.asarray(4.2)))
-
-    results: dict[str, dict[str, float]] = {}
-    for key, value in sorted(arrays.items()):
-        if not key.endswith("_samples"):
-            continue
-        stem = key[: -len("_samples")]
-        method = SYNTHETIC_ALIASES.get(stem, stem)
-        results[method] = score_synthetic_samples(
-            split_rows(np.asarray(value, dtype=np.float64)),
-            goals,
-            reference,
-            dt,
-            road_half_width,
-        )
-    if not results:
-        raise FileNotFoundError(f"no synthetic sample arrays found in {artifact_dir / 'samples.npz'}")
-    return results, {
-        "artifact_dir": str(artifact_dir),
-        "slice": SLICE,
-        "split_seed": SPLIT_SEED,
-        "split_rule": "seeded 50/50 scene split; test uses the second half of the permutation",
-        "kinematic_residual_threshold": KINEMATIC_RESIDUAL_THRESHOLD,
-        "strict_kinematic_residual_threshold": STRICT_KINEMATIC_RESIDUAL_THRESHOLD,
-    }
-
-
-def write_scores(
-    scores_path: Path,
-    summary_path: Path,
-    experiment_name: str,
-    results: dict[str, dict[str, float]],
-    summary: dict[str, object],
-    append: bool,
-) -> None:
-    scores = {"experiments": {}}
-    if append and scores_path.exists():
-        scores = json.loads(scores_path.read_text())
-    scores.setdefault("experiments", {})[experiment_name] = {"results": results}
-    scores_path.parent.mkdir(parents=True, exist_ok=True)
-    scores_path.write_text(json.dumps(scores, indent=2) + "\n")
-    summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(
-        json.dumps({**summary, "experiments": {experiment_name: {"results": results}}}, indent=2)
-        + "\n"
+# ------------------------------------------------------------- ground truth
+def kinematics(history: torch.Tensor, X: torch.Tensor):
+    n = X.shape[0]
+    full = torch.cat([history[-3:].unsqueeze(0).expand(n, -1, -1), X], 1)
+    vel = (full[:, 1:] - full[:, :-1]) / DT
+    speed = vel.norm(dim=-1)
+    acc = (vel[:, 1:] - vel[:, :-1]) / DT
+    jerk = ((acc[:, 1:] - acc[:, :-1]) / DT).norm(dim=-1)
+    lon = (speed[:, 1:] - speed[:, :-1]) / DT
+    head = torch.atan2(vel[..., 1], vel[..., 0])
+    dh = head[:, 1:] - head[:, :-1]
+    dh = torch.atan2(torch.sin(dh), torch.cos(dh))
+    moving = (speed[:, 1:] > 1.0) & (speed[:, :-1] > 1.0)
+    yaw = torch.where(moving, dh / DT, torch.zeros_like(dh))
+    lat = yaw * 0.5 * (speed[:, 1:] + speed[:, :-1])
+    fut_speed, lon_f, yaw_f, lat_f, mov_f = speed[:, 2:], lon[:, 1:], yaw[:, 1:], lat[:, 1:], moving[:, 1:]
+    maxima = torch.stack(
+        [fut_speed.max(1).values, lon_f.abs().max(1).values, jerk.max(1).values, yaw_f.abs().max(1).values, lat_f.abs().max(1).values],
+        dim=-1,
     )
-    print(json.dumps(scores, indent=2))
+    return maxima, fut_speed, lon_f, yaw_f[mov_f]
 
 
+def nn_features(X: torch.Tensor) -> torch.Tensor:
+    full = torch.cat([torch.zeros(X.shape[0], 1, 2, dtype=X.dtype), X], 1)
+    disp = full[:, 1:] - full[:, :-1]
+    return torch.cat([X.flatten(1), 2.0 * disp.flatten(1)], 1) / 4.0
+
+
+def nn_distance(q: torch.Tensor, bank: torch.Tensor) -> torch.Tensor:
+    out = []
+    for s in range(0, q.shape[0], 512):
+        out.append(torch.cdist(q[s : s + 512], bank).min(dim=1).values)
+    return torch.cat(out)
+
+
+def energy_distance(X: torch.Tensor, Y: torch.Tensor) -> float:
+    X, Y = X.flatten(1), Y.flatten(1)
+    n, m = X.shape[0], Y.shape[0]
+    exy = torch.cdist(X, Y).mean()
+    exx = torch.cdist(X, X).sum() / (n * (n - 1))
+    eyy = torch.cdist(Y, Y).sum() / (m * (m - 1))
+    return float(2 * exy - exx - eyy)
+
+
+def jsd_1e3(a: np.ndarray, b: np.ndarray, lo: float, hi: float, bins: int) -> float:
+    ha, _ = np.histogram(np.clip(a, lo, hi), bins=bins, range=(lo, hi))
+    hb, _ = np.histogram(np.clip(b, lo, hi), bins=bins, range=(lo, hi))
+    p = ha / max(ha.sum(), 1)
+    q = hb / max(hb.sum(), 1)
+    mid = 0.5 * (p + q)
+
+    def kl(x, y):
+        mask = x > 0
+        return float(np.sum(x[mask] * np.log(x[mask] / y[mask])))
+
+    return 1000.0 * (0.5 * kl(p, mid) + 0.5 * kl(q, mid))
+
+
+def build_ground_truth(world, exp: str, tasks: list[dict], log) -> dict:
+    per_task = []
+    t0 = time.time()
+    for i, task in enumerate(tasks):
+        g = torch.Generator().manual_seed(GT_SEED_BASE + 1009 * i + (0 if exp.startswith("goal_reaching") else 777_767))
+        state = torch.tensor(task["state"], dtype=torch.float32).view(1, 3)
+        goal = torch.tensor(task["goal"], dtype=torch.float32)
+        radius = float(task["goal_radius"])
+        obstacle = task["obstacle"]
+
+        def accept(f, goal=goal, radius=radius, obstacle=obstacle):
+            ok = (f[:, -1] - goal).norm(dim=-1) <= radius
+            if obstacle is not None:
+                ok = ok & ~collides(f, torch.tensor(obstacle["center"], dtype=f.dtype), float(obstacle["radius"]))
+            return ok
+
+        cond, draws = world.sample_conditional(state, g, accept, GT_COND)
+        if cond.shape[0] < 256:
+            raise RuntimeError(f"{exp} task {i}: only {cond.shape[0]} ground-truth futures after {draws} draws")
+        uncond, _ = world.sample_futures(state.expand(GT_UNCOND, -1), g)
+        cond = cond.double()
+        uncond = uncond.double()
+        n_bank = min(GT_BANK_COND, cond.shape[0] // 2)
+        bank_cond, hold = cond[:n_bank], cond[n_bank:]
+        bank = nn_features(torch.cat([bank_cond, uncond], 0))
+        hold_nn = nn_distance(nn_features(hold), bank)
+        tau = TAU_MULT * float(torch.quantile(hold_nn, TAU_QUANTILE))
+        history = torch.tensor(task["history"], dtype=torch.float64)
+        per_task.append({"hold": hold, "bank": bank, "tau": tau, "history": history, "draws": draws, "n_cond": int(cond.shape[0]),
+                         "maxima": torch.cat([kinematics(history, hold)[0], kinematics(history, uncond)[0]], 0)})
+    maxima = torch.cat([p["maxima"] for p in per_task], 0)
+    limits = torch.tensor(LIMIT_MULT, dtype=torch.float64) * torch.quantile(maxima, LIMIT_QUANTILE, dim=0)
+    gt_speed, gt_lon, gt_yaw = [], [], []
+    for p in per_task:
+        _, sp, lo, yw = kinematics(p["history"], p["hold"])
+        gt_speed.append(sp.flatten().numpy())
+        gt_lon.append(lo.flatten().numpy())
+        gt_yaw.append(yw.flatten().numpy())
+    log(f"[{SPLIT}] ground truth for {exp}: {len(tasks)} tasks in {time.time() - t0:.0f}s")
+    return {
+        "tasks": per_task,
+        "limits": limits,
+        "gt_speed": np.concatenate(gt_speed),
+        "gt_lon": np.concatenate(gt_lon),
+        "gt_yaw": np.concatenate(gt_yaw),
+    }
+
+
+def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.ndarray]) -> tuple[dict, dict]:
+    valid, success, collision, feasible, offman = [], [], [], [], []
+    eds, sp_all, lon_all, yaw_all = [], [], [], []
+    for task, ref, arr in zip(tasks, gt["tasks"], samples):
+        X = torch.from_numpy(arr)
+        goal = torch.tensor(task["goal"], dtype=torch.float64)
+        ok_goal = (X[:, -1] - goal).norm(dim=-1) <= float(task["goal_radius"])
+        if task["obstacle"] is not None:
+            col = collides(X, torch.tensor(task["obstacle"]["center"], dtype=torch.float64), float(task["obstacle"]["radius"]))
+        else:
+            col = torch.zeros(X.shape[0], dtype=torch.bool)
+        maxima, sp, lo, yw = kinematics(ref["history"], X)
+        feas = (maxima <= gt["limits"][None, :]).all(dim=1)
+        off = nn_distance(nn_features(X), ref["bank"]) > ref["tau"]
+        valid.append(ok_goal & ~col & feas & ~off)
+        success.append(ok_goal)
+        collision.append(col)
+        feasible.append(feas)
+        offman.append(off)
+        eds.append(energy_distance(X, ref["hold"]))
+        sp_all.append(sp.flatten().numpy())
+        lon_all.append(lo.flatten().numpy())
+        yaw_all.append(yw.flatten().numpy())
+
+    def rate(parts):
+        return float(torch.cat(parts).double().mean())
+
+    metrics = {
+        "valid_rate": rate(valid),
+        "goal_success_rate": rate(success),
+        "collision_rate": rate(collision),
+        "kinematic_feasibility_rate": rate(feasible),
+        "off_manifold_rate": rate(offman),
+        "realism_energy_distance": float(min(max(np.mean(eds), -ED_MAX), ED_MAX)),
+        "speed_jsd_1e3": jsd_1e3(np.concatenate(sp_all), gt["gt_speed"], 0.0, 25.0, 50),
+        "accel_jsd_1e3": jsd_1e3(np.concatenate(lon_all), gt["gt_lon"], -6.0, 6.0, 48),
+        "yaw_rate_jsd_1e3": jsd_1e3(np.concatenate(yaw_all), gt["gt_yaw"], -0.8, 0.8, 64) if sum(len(y) for y in yaw_all) else JSD_MAX,
+    }
+    worst = worst_values(exp)
+    metrics = {m: (metrics[m] if math.isfinite(metrics[m]) else worst[m]) for m in experiment_metrics(exp)}
+    return metrics, {}
+
+
+# ---------------------------------------------------------------------- main
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--kind", choices=["toy", "synthetic_driving"], default="toy")
-    parser.add_argument("--artifact-dir", default="outputs/toy")
-    parser.add_argument("--scores", default="scoring/scores_test.json")
-    parser.add_argument("--summary", default="scoring/summary_test.json")
-    parser.add_argument("--experiment-name", default="appendix_toy_manifold_guidance")
-    parser.add_argument("--method-source-scores", default="scoring/scores_train.json")
-    parser.add_argument("--append", action="store_true")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scores", default=str(DEFAULT_SCORES))
+    parser.add_argument("--summary", default=str(DEFAULT_SUMMARY))
+    parser.add_argument("--submission", action="append", default=[], help="explicit submission.json (replaces discovery)")
+    parser.add_argument("--no-baselines", action="store_true")
+    parser.add_argument("--only-baselines", action="store_true")
+    parser.add_argument("--max-tasks", type=int, default=None, help="development smoke tests only")
+    parser.add_argument("--save-samples", default=None, help="directory to save raw samples (npz per method)")
     args = parser.parse_args()
 
-    artifact_dir = Path(args.artifact_dir)
-    if args.kind == "synthetic_driving":
-        results, summary = evaluate_synthetic(artifact_dir)
-    else:
-        results, summary = evaluate_toy(artifact_dir)
-    required = expected_methods(Path(args.method_source_scores), args.experiment_name)
-    filtered = filter_methods(results, required)
-    summary["method_source_scores"] = args.method_source_scores
-    write_scores(
-        Path(args.scores),
-        Path(args.summary),
-        args.experiment_name,
-        filtered,
-        summary,
-        args.append,
-    )
+    torch.set_num_threads(1)
+    log_lines: list[str] = []
+
+    def log(msg: str) -> None:
+        print(msg, flush=True)
+        log_lines.append(msg)
+
+    t_start = time.time()
+    payload = json.loads(TASKS.read_text())
+    exp_tasks = {exp: payload["experiments"][exp][: args.max_tasks] for exp in EXPERIMENTS}
+    backbone = Backbone()
+    subs = [] if args.no_baselines else builtin_submissions()
+    if not args.only_baselines:
+        subs += [load_submission(Path(p)) for p in args.submission] if args.submission else discover_submissions()
+    subs = unique_names(subs)
+    log(f"[{SPLIT}] scoring {[s['name'] for s in subs]}")
+
+    runs = {}
+    for sub in subs:
+        t0 = time.time()
+        runs[sub["name"]] = run_submission(sub, exp_tasks, backbone, log)
+        log(f"[{SPLIT}] ran {sub['name']} in {time.time() - t0:.0f}s")
+
+    world = make_world()
+    scores = {"experiments": {exp: {"results": {}} for exp in EXPERIMENTS}}
+    summary = {"split": SPLIT, "methods": {}, "experiments": {}}
+    for exp, tasks in exp_tasks.items():
+        gt = build_ground_truth(world, exp, tasks, log)
+        summary["experiments"][exp] = {"n_tasks": len(tasks)}
+        for sub in subs:
+            run = runs[sub["name"]][exp]
+            if run["failed"] is not None:
+                metrics, detail = worst_values(exp), {"failed": run["failed"]}
+            else:
+                try:
+                    metrics, detail = score_experiment(exp, tasks, gt, run["samples"])
+                except Exception as exc:  # scoring a malformed run must not crash the others
+                    metrics, detail = worst_values(exp), {"failed": f"scoring error: {exc}"}
+            scores["experiments"][exp]["results"][sub["name"]] = metrics
+            detail["nfe_used"] = run["nfe"]
+            summary["methods"].setdefault(sub["name"], {"source": sub.get("source")})[exp] = detail
+            log(f"[{SPLIT}] {exp} {sub['name']}: " + ", ".join(f"{k}={v:.4f}" for k, v in metrics.items()))
+            if args.save_samples and run["failed"] is None:
+                d = Path(args.save_samples)
+                d.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(d / f"{sub['name']}__{exp}.npz", samples=np.stack(run["samples"]).astype(np.float32))
+
+    Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")
+    summary["log"] = log_lines
+    summary["seconds"] = time.time() - t_start
+    Path(args.summary).write_text(json.dumps(summary, indent=1) + "\n")
+    log(f"[{SPLIT}] wrote {args.scores} in {time.time() - t_start:.0f}s")
 
 
 if __name__ == "__main__":

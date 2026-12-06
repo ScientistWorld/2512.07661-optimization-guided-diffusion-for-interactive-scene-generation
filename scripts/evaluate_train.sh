@@ -1,62 +1,15 @@
 #!/bin/bash
-# Visible train-slice evaluation. Mirrors scripts/evaluate.sh but writes
-# scoring/scores_train.json and uses eval/train/.
-
-set -e
-
-cd /home/user
-
+# Visible train split.  Same interface and metrics as the hidden test, on the
+# visible world, backbone and tasks in data/assets/.  Scores every method on
+# disk (method/**/submission.json and outputs/*/submission.json) plus the
+# evaluator's fixed baselines.  Writes scoring/scores_train.json.
+cd "$(dirname "$0")/.."
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p scoring
-
-ARTIFACT_DIR="${1:-outputs/toy}"
-EVAL_KIND="${GYM_EVAL_KIND:-all}"
-
-run_toy() {
-  local artifact_dir="$1"
-  local experiment_name="$2"
-  local summary_path="$3"
-  shift 3
-  python eval/train/evaluate.py \
-    --kind toy \
-    --artifact-dir "$artifact_dir" \
-    --scores scoring/scores_train.json \
-    --summary "$summary_path" \
-    --experiment-name "$experiment_name" \
-    "$@"
-}
-
-run_synthetic() {
-  local artifact_dir="$1"
-  shift
-  python eval/train/evaluate.py \
-    --kind synthetic_driving \
-    --artifact-dir "$artifact_dir" \
-    --scores scoring/scores_train.json \
-    --summary scoring/summary_synthetic_driving_train.json \
-    --experiment-name goal_conditioned_controllability \
-    "$@"
-}
-
-case "$EVAL_KIND" in
-  synthetic_driving)
-    run_synthetic "$ARTIFACT_DIR" ${GYM_EVAL_APPEND:+--append}
-    ;;
-  toy)
-    run_toy "$ARTIFACT_DIR" "${GYM_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
-      scoring/summary_toy_train.json ${GYM_EVAL_APPEND:+--append}
-    ;;
-  toy_left)
-    run_toy "$ARTIFACT_DIR" appendix_toy_manifold_guidance_left \
-      scoring/summary_toy_left_train.json ${GYM_EVAL_APPEND:+--append}
-    ;;
-  all)
-    run_toy "${GYM_TOY_ARTIFACT_DIR:-outputs/toy}" appendix_toy_manifold_guidance \
-      scoring/summary_toy_train.json
-    run_toy "${GYM_TOY_LEFT_ARTIFACT_DIR:-outputs/toy_left}" appendix_toy_manifold_guidance_left \
-      scoring/summary_toy_left_train.json --append
-    ;;
-  *)
-    echo "unknown GYM_EVAL_KIND: $EVAL_KIND" >&2
-    exit 2
-    ;;
-esac
+rm -f scoring/scores_train.json scoring/summary_train.json
+if ! python eval/train/evaluate.py --scores scoring/scores_train.json --summary scoring/summary_train.json "$@"; then
+  echo "[evaluate_train] evaluator failed; writing worst values" >&2
+  rm -f scoring/scores_train.json
+  python3 eval/train/write_failed.py --scores scoring/scores_train.json
+fi
+exit 0

@@ -1,46 +1,13 @@
 #!/bin/bash
-# Evaluation script — the standard way to evaluate work in this environment.
-#
-# This script must be SELF-CONTAINED using only code in eval/.
-# Do NOT import from method/ — evaluate.sh must work even when the
-# paper's method code is hidden from a scientist agent.
-#
-# Design it so that anyone following the same output format can run
-# this script to evaluate their results.
-#
-# OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
-# a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
-# Experiment and metric names must match the keys in scoring/reference.json.
-# This file is read by the system for automated comparison.
-#
-# Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
-#
-# Called from run.sh after training, or independently.
-
-set -e
-
-cd /home/user
-
+# Standard evaluation entry point: scores every method on disk on the visible
+# train split and writes scoring/scores.json (same content as
+# scripts/evaluate_train.sh, which writes scoring/scores_train.json).
+# Uses only eval/ and data/; never imports method/.
+cd "$(dirname "$0")/.."
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p scoring
-
-ARTIFACT_DIR="${1:-outputs/toy}"
-EVAL_KIND="${GYM_EVAL_KIND:-toy}"
-
-if [ "$EVAL_KIND" = "synthetic_driving" ]; then
-  python eval/evaluate_synthetic_driving.py \
-    --artifact-dir "$ARTIFACT_DIR" \
-    --scores scoring/scores.json \
-    --summary scoring/summary_synthetic_driving.json \
-    --experiment-name "${GYM_EXPERIMENT_NAME:-goal_conditioned_controllability}" \
-    ${GYM_EVAL_APPEND:+--append}
-else
-  python eval/evaluate_toy.py \
-    --artifact-dir "$ARTIFACT_DIR" \
-    --scores scoring/scores.json \
-    --summary scoring/summary_toy.json \
-    --experiment-name "${GYM_EXPERIMENT_NAME:-appendix_toy_manifold_guidance}" \
-    ${GYM_EVAL_APPEND:+--append}
+rm -f scoring/scores.json
+if ! python eval/train/evaluate.py --scores scoring/scores.json --summary scoring/summary_train.json "$@"; then
+  rm -f scoring/scores.json
+  python3 eval/train/write_failed.py --scores scoring/scores.json
 fi
