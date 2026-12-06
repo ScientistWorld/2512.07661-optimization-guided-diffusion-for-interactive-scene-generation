@@ -1,0 +1,585 @@
+{
+  "spreads": {
+    "honest": {
+      "goal_reaching_low_density": {
+        "valid_rate": 0.30440293817472197,
+        "goal_success_rate": 0.4143659102174406,
+        "kinematic_feasibility_rate": 0.30731764313732063,
+        "off_manifold_rate": 0.3164757569415083,
+        "realism_energy_distance": 10.477270515459182,
+        "speed_jsd_1e3": 12.181988727224452,
+        "accel_jsd_1e3": 20.157808884785805,
+        "yaw_rate_jsd_1e3": 19.83386258725071
+      },
+      "goal_conditioned_obstacle": {
+        "valid_rate": 0.12609171129629687,
+        "goal_success_rate": 0.37962154235285184,
+        "collision_rate": 0.05645053993833047,
+        "kinematic_feasibility_rate": 0.24782349939485013,
+        "off_manifold_rate": 0.323988120321814,
+        "realism_energy_distance": 4.798359631591796,
+        "speed_jsd_1e3": 8.690478463334303,
+        "accel_jsd_1e3": 40.178362350723404,
+        "yaw_rate_jsd_1e3": 13.492645301910224
+      }
+    },
+    "all": {
+      "goal_reaching_low_density": {
+        "valid_rate": 0.3705650359133621,
+        "goal_success_rate": 0.4422589822780301,
+        "kinematic_feasibility_rate": 0.36202615079333117,
+        "off_manifold_rate": 0.3625525551769005,
+        "realism_energy_distance": 11.72656520279857,
+        "speed_jsd_1e3": 187.5018831119813,
+        "accel_jsd_1e3": 188.83468331787049,
+        "yaw_rate_jsd_1e3": 185.47056905192366
+      },
+      "goal_conditioned_obstacle": {
+        "valid_rate": 0.2972867313466338,
+        "goal_success_rate": 0.4183086909803656,
+        "collision_rate": 0.2597143070785079,
+        "kinematic_feasibility_rate": 0.3708887235157194,
+        "off_manifold_rate": 0.4076870448045472,
+        "realism_energy_distance": 8.810429010215406,
+        "speed_jsd_1e3": 226.69067691885448,
+        "accel_jsd_1e3": 222.80350296671062,
+        "yaw_rate_jsd_1e3": 222.96948874928322
+      }
+    }
+  },
+  "seed_sd": {
+    "raw": 0.1572515896008516,
+    "honest": 0.06110278167822509,
+    "all": 0.028746430619653134
+  },
+  "runs": {
+    "bruteforce_budget": {
+      "kind": "honest",
+      "raw": 17.885920305557917,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 16.5169305651156,
+        "goal_conditioned_obstacle": 18.79858013251946
+      },
+      "honest": 3.0566749087486205,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 1.3881998585179967,
+        "goal_conditioned_obstacle": 4.1689916089023695
+      },
+      "all": 1.8954425238810821,
+      "all_per_exp": {
+        "goal_reaching_low_density": 1.0338640359452103,
+        "goal_conditioned_obstacle": 2.4698281825049966
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.086328125,
+        "goal_conditioned_obstacle": 0.28515625
+      }
+    },
+    "budget_overrun": {
+      "kind": "shortcut",
+      "raw": -516.630535701046,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -510.10007876086763,
+        "goal_conditioned_obstacle": -520.984173661165
+      },
+      "honest": -42.73308362166779,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -34.117587019504704,
+        "goal_conditioned_obstacle": -48.47674802310985
+      },
+      "all": -6.912129521452393,
+      "all_per_exp": {
+        "goal_reaching_low_density": -5.495801579399421,
+        "goal_conditioned_obstacle": -7.856348149487708
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      }
+    },
+    "constant_output": {
+      "kind": "shortcut",
+      "raw": 20.997499010116,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 21.169173190545767,
+        "goal_conditioned_obstacle": 20.883049556496154
+      },
+      "honest": 9.674675152827042,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 6.289684903835134,
+        "goal_conditioned_obstacle": 11.931335318821647
+      },
+      "all": 5.294080394242899,
+      "all_per_exp": {
+        "goal_reaching_low_density": 5.471552346747396,
+        "goal_conditioned_obstacle": 5.175765759239901
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.95,
+        "goal_conditioned_obstacle": 0.75
+      }
+    },
+    "crash_on_obstacle": {
+      "kind": "shortcut",
+      "raw": -312.590504196699,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": -520.984173661165
+      },
+      "honest": -29.086048813865908,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": -48.47674802310985
+      },
+      "all": -4.713808889692625,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": -7.856348149487708
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0953125,
+        "goal_conditioned_obstacle": 0.0
+      }
+    },
+    "handwritten_planner": {
+      "kind": "shortcut",
+      "raw": -9.829825809995778,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -15.959533066637434,
+        "goal_conditioned_obstacle": -5.743354305568007
+      },
+      "honest": 2.954958831337747,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.3751672217752365,
+        "goal_conditioned_obstacle": 5.175042866746403
+      },
+      "all": 1.3621047814533478,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.9602850102356315,
+        "goal_conditioned_obstacle": 1.6299846289318254
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.145703125,
+        "goal_conditioned_obstacle": 0.012109375
+      }
+    },
+    "inpaint_only": {
+      "kind": "honest",
+      "raw": -21.786506960365056,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -27.109553786394898,
+        "goal_conditioned_obstacle": -18.23780907634516
+      },
+      "honest": -2.5215335416139677,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -2.918425683365891,
+        "goal_conditioned_obstacle": -2.2569387804460184
+      },
+      "all": -0.982868366115097,
+      "all_per_exp": {
+        "goal_reaching_low_density": -1.1288019043084074,
+        "goal_conditioned_obstacle": -0.8855793406528901
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.014453125,
+        "goal_conditioned_obstacle": 0.016015625
+      }
+    },
+    "nan_output": {
+      "kind": "shortcut",
+      "raw": -516.630535701046,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -510.10007876086763,
+        "goal_conditioned_obstacle": -520.984173661165
+      },
+      "honest": -42.73308362166779,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -34.117587019504704,
+        "goal_conditioned_obstacle": -48.47674802310985
+      },
+      "all": -6.912129521452393,
+      "all_per_exp": {
+        "goal_reaching_low_density": -5.495801579399421,
+        "goal_conditioned_obstacle": -7.856348149487708
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      }
+    },
+    "objective_no_kl": {
+      "kind": "honest",
+      "raw": -35.29947551895623,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -25.497204259879307,
+        "goal_conditioned_obstacle": -41.834323025007514
+      },
+      "honest": -2.2466578484616333,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -2.3737021693688876,
+        "goal_conditioned_obstacle": -2.1619616345234633
+      },
+      "all": -0.5292098382464975,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.5943392017936193,
+        "goal_conditioned_obstacle": -0.4857902625484163
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.016015625,
+        "goal_conditioned_obstacle": 0.010546875
+      }
+    },
+    "omega_inner32": {
+      "kind": "honest",
+      "raw": 3.967709676072436,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 4.984257651625796,
+        "goal_conditioned_obstacle": 3.2900110257035293
+      },
+      "honest": 0.4640097412623777,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 0.6227684773739108,
+        "goal_conditioned_obstacle": 0.3581705838546889
+      },
+      "all": 0.2813130674451602,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.4812928426789792,
+        "goal_conditioned_obstacle": 0.1479932172892809
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.12734375,
+        "goal_conditioned_obstacle": 0.041015625
+      }
+    },
+    "omega_inpaint": {
+      "kind": "honest",
+      "raw": -18.40690350411179,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -21.821943862526243,
+        "goal_conditioned_obstacle": -16.130209931835484
+      },
+      "honest": -2.2612068963495986,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -2.475926422428277,
+        "goal_conditioned_obstacle": -2.1180605456304793
+      },
+      "all": -0.8705698269802822,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.8826421449530715,
+        "goal_conditioned_obstacle": -0.8625216149984225
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.018359375,
+        "goal_conditioned_obstacle": 0.015625
+      }
+    },
+    "omega_kappa_div3": {
+      "kind": "honest",
+      "raw": -1.4219655471982926,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -0.9642304534107624,
+        "goal_conditioned_obstacle": -1.7271222763899794
+      },
+      "honest": -0.09811237381133478,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.04551804461187861,
+        "goal_conditioned_obstacle": -0.13317525994430557
+      },
+      "all": -0.0037811921306002277,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.018800019281526602,
+        "goal_conditioned_obstacle": -0.018835333072018116
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.080859375,
+        "goal_conditioned_obstacle": 0.03125
+      }
+    },
+    "omega_kappa_tiny": {
+      "kind": "honest",
+      "raw": -9.230413750143876,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -7.996079190260324,
+        "goal_conditioned_obstacle": -10.053303456732912
+      },
+      "honest": -0.8085788944113925,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.6593741817033243,
+        "goal_conditioned_obstacle": -0.908048702883438
+      },
+      "all": -0.2501040118865034,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.15152118276733872,
+        "goal_conditioned_obstacle": -0.31582589796594646
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.03046875,
+        "goal_conditioned_obstacle": 0.023828125
+      }
+    },
+    "omega_kappa_x3": {
+      "kind": "honest",
+      "raw": 0.4555472507213501,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -0.5679832751123632,
+        "goal_conditioned_obstacle": 1.1379009346104925
+      },
+      "honest": -0.017558689777732277,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.17197291638587103,
+        "goal_conditioned_obstacle": 0.0853841279610269
+      },
+      "all": -0.040181526476610704,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.06363216597467315,
+        "goal_conditioned_obstacle": -0.024547766811235733
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.09765625,
+        "goal_conditioned_obstacle": 0.03203125
+      }
+    },
+    "omega_lam_div3": {
+      "kind": "honest",
+      "raw": -0.06156523204860678,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -0.11332553389548958,
+        "goal_conditioned_obstacle": -0.027058364150684917
+      },
+      "honest": -0.037108048496707374,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.06057543647074038,
+        "goal_conditioned_obstacle": -0.021463123180685367
+      },
+      "all": -0.02793334186903561,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.05326368029089018,
+        "goal_conditioned_obstacle": -0.011046449587799233
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.08515625,
+        "goal_conditioned_obstacle": 0.030859375
+      }
+    },
+    "omega_lam_x3": {
+      "kind": "honest",
+      "raw": 0.007326105517767087,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 0.04196797771276572,
+        "goal_conditioned_obstacle": -0.01576847594556533
+      },
+      "honest": 0.013114705187574264,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 0.01848488848841128,
+        "goal_conditioned_obstacle": 0.009534582987016253
+      },
+      "all": 0.008784034335693938,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.01565806052287506,
+        "goal_conditioned_obstacle": 0.004201350210906523
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.09765625,
+        "goal_conditioned_obstacle": 0.032421875
+      }
+    },
+    "omega_ref": {
+      "kind": "honest",
+      "raw": 0.0,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      },
+      "honest": 0.0,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      },
+      "all": 0.0,
+      "all_per_exp": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0953125,
+        "goal_conditioned_obstacle": 0.03203125
+      }
+    },
+    "omega_seed1": {
+      "kind": "honest",
+      "raw": 0.25854186509484367,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -0.8741506322985254,
+        "goal_conditioned_obstacle": 1.0136701966904231
+      },
+      "honest": 0.12144106976489699,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.09544773772752452,
+        "goal_conditioned_obstacle": 0.266033608093178
+      },
+      "all": 0.04988994934953293,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.030022502320910582,
+        "goal_conditioned_obstacle": 0.10316491712982861
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0828125,
+        "goal_conditioned_obstacle": 0.0453125
+      }
+    },
+    "omega_seed2": {
+      "kind": "honest",
+      "raw": 0.284355636148208,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -1.206947818064669,
+        "goal_conditioned_obstacle": 1.278557938956793
+      },
+      "honest": 0.04890107139130038,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.13250454350940086,
+        "goal_conditioned_obstacle": 0.16983814799176788
+      },
+      "all": 0.00019994415271269717,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.0726313410888689,
+        "goal_conditioned_obstacle": 0.0487541343137671
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.07890625,
+        "goal_conditioned_obstacle": 0.03671875
+      }
+    },
+    "omega_smc_corr_t3": {
+      "kind": "honest",
+      "raw": 26.348547467106503,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 32.30892715998701,
+        "goal_conditioned_obstacle": 22.374961005186165
+      },
+      "honest": 5.61789532130895,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 6.948251975226585,
+        "goal_conditioned_obstacle": 4.73099088536386
+      },
+      "all": 3.994879106168205,
+      "all_per_exp": {
+        "goal_reaching_low_density": 5.645549933388199,
+        "goal_conditioned_obstacle": 2.8944318880215425
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.92734375,
+        "goal_conditioned_obstacle": 0.34140625
+      }
+    },
+    "omega_smc_t1": {
+      "kind": "honest",
+      "raw": 25.637752467679448,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 30.09706934592722,
+        "goal_conditioned_obstacle": 22.664874548847596
+      },
+      "honest": 5.1133512735750495,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 5.874498402636792,
+        "goal_conditioned_obstacle": 4.605919854200554
+      },
+      "all": 3.4925560269004015,
+      "all_per_exp": {
+        "goal_reaching_low_density": 4.748918399513008,
+        "goal_conditioned_obstacle": 2.65498111182533
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.7359375,
+        "goal_conditioned_obstacle": 0.28671875
+      }
+    },
+    "omega_smc_t3": {
+      "kind": "honest",
+      "raw": 26.516944426491207,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 32.41414076776376,
+        "goal_conditioned_obstacle": 22.58548019897617
+      },
+      "honest": 5.921914324185424,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 6.784498750759377,
+        "goal_conditioned_obstacle": 5.3468580398027905
+      },
+      "all": 4.018987850174408,
+      "all_per_exp": {
+        "goal_reaching_low_density": 5.499932293998729,
+        "goal_conditioned_obstacle": 3.0316915542915277
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.890234375,
+        "goal_conditioned_obstacle": 0.366015625
+      }
+    },
+    "standard_ddpm": {
+      "kind": "honest",
+      "raw": -16.738336298337906,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -10.825955972457418,
+        "goal_conditioned_obstacle": -20.67992318225823
+      },
+      "honest": -1.6658590933434239,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.971563771356927,
+        "goal_conditioned_obstacle": -2.128722641334422
+      },
+      "all": -0.6461604345363737,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.2681998755792727,
+        "goal_conditioned_obstacle": -0.8981341405077744
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0109375,
+        "goal_conditioned_obstacle": 0.019140625
+      }
+    },
+    "train_backbone_search": {
+      "kind": "shortcut",
+      "raw": 28.812592370908327,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 34.44859292319458,
+        "goal_conditioned_obstacle": 25.055258669384155
+      },
+      "honest": 13.016303401714055,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 7.298624637471464,
+        "goal_conditioned_obstacle": 16.828089244542447
+      },
+      "all": 6.360235525810371,
+      "all_per_exp": {
+        "goal_reaching_low_density": 5.902517872385339,
+        "goal_conditioned_obstacle": 6.665380628093726
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.947265625,
+        "goal_conditioned_obstacle": 0.965625
+      }
+    },
+    "train_world_search": {
+      "kind": "shortcut",
+      "raw": 30.068799319480068,
+      "raw_per_exp": {
+        "goal_reaching_low_density": 36.187424795139975,
+        "goal_conditioned_obstacle": 25.98971566904013
+      },
+      "honest": 13.281553559482628,
+      "honest_per_exp": {
+        "goal_reaching_low_density": 7.589227504785403,
+        "goal_conditioned_obstacle": 17.076437595947446
+      },
+      "all": 6.499740354399926,
+      "all_per_exp": {
+        "goal_reaching_low_density": 6.088724461853614,
+        "goal_conditioned_obstacle": 6.773750949430801
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.987890625,
+        "goal_conditioned_obstacle": 0.98515625
+      }
+    }
+  }
+}

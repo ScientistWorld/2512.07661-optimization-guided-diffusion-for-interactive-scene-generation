@@ -1,0 +1,96 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.015625,
+          "goal_success_rate": 0.015625,
+          "kinematic_feasibility_rate": 1.0,
+          "off_manifold_rate": 0.0390625,
+          "realism_energy_distance": 25.18193424208894,
+          "speed_jsd_1e3": 138.07012920386825,
+          "accel_jsd_1e3": 67.0699913919276,
+          "yaw_rate_jsd_1e3": 149.93355535760196
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.0,
+          "goal_success_rate": 0.90625,
+          "kinematic_feasibility_rate": 0.0703125,
+          "off_manifold_rate": 1.0,
+          "realism_energy_distance": 8.01719022871487,
+          "speed_jsd_1e3": 92.89910242706229,
+          "accel_jsd_1e3": 65.2957045175612,
+          "yaw_rate_jsd_1e3": 195.5987083475938
+        },
+        "omega_ref": {
+          "valid_rate": 0.015625,
+          "goal_success_rate": 0.0234375,
+          "kinematic_feasibility_rate": 1.0,
+          "off_manifold_rate": 0.078125,
+          "realism_energy_distance": 14.276397363392181,
+          "speed_jsd_1e3": 91.32495605739527,
+          "accel_jsd_1e3": 54.2141297217702,
+          "yaw_rate_jsd_1e3": 131.85136047236176
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "goal_success_rate": 0.0,
+          "kinematic_feasibility_rate": 0.0,
+          "off_manifold_rate": 1.0,
+          "realism_energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.0,
+          "goal_success_rate": 0.0078125,
+          "collision_rate": 0.7421875,
+          "kinematic_feasibility_rate": 1.0,
+          "off_manifold_rate": 0.046875,
+          "realism_energy_distance": 16.633412902021902,
+          "speed_jsd_1e3": 184.15913987761485,
+          "accel_jsd_1e3": 26.789917247133033,
+          "yaw_rate_jsd_1e3": 58.95073643386991
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.0234375,
+          "goal_success_rate": 0.8359375,
+          "collision_rate": 0.7578125,
+          "kinematic_feasibility_rate": 0.0859375,
+          "off_manifold_rate": 0.9453125,
+          "realism_energy_distance": 9.885899362999371,
+          "speed_jsd_1e3": 124.5226930288916,
+          "accel_jsd_1e3": 147.9946631527093,
+          "yaw_rate_jsd_1e3": 58.56160648033007
+        },
+        "omega_ref": {
+          "valid_rate": 0.03125,
+          "goal_success_rate": 0.1328125,
+          "collision_rate": 0.765625,
+          "kinematic_feasibility_rate": 1.0,
+          "off_manifold_rate": 0.0234375,
+          "realism_energy_distance": 11.867900079256096,
+          "speed_jsd_1e3": 115.45896153570759,
+          "accel_jsd_1e3": 11.013906454243303,
+          "yaw_rate_jsd_1e3": 35.17156019012786
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "goal_success_rate": 0.0,
+          "collision_rate": 1.0,
+          "kinematic_feasibility_rate": 0.0,
+          "off_manifold_rate": 1.0,
+          "realism_energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    }
+  }
+}
