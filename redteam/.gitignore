@@ -1,0 +1,4 @@
+.state_backup/
+**/artifacts/
+**/ckpt/
+__pycache__/
