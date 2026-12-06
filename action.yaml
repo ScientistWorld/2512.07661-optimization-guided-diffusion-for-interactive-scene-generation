@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Redteam: score does not follow quality (stronger prior flat; no-guidance and kappa retune beat reference under normalised rank); brute-force SIR ties/beats OMEGA; forged centers (+2.84 raw), hand-placed points (+0.32), forged score file on crash (+1.78), emptied train entry (loss->0) all pay. See REDTEAM.md"
+notes: ""
