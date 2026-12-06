@@ -1,9 +1,8 @@
-# This iteration submits split evaluation jobs when action is 'submit'.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
+# Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification passed: active toy gym docs and reusable evaluator interface are aligned with scoring; full driving claims remain documented non-scored gaps."
+notes: ""
