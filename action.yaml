@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
+action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: ""
+notes: "Hardening check: rebuild task files (rarer targets), smoke test, retune OMEGA (exact anchor solver) on train, official train + hidden test, hardening probes (variants, shortcuts, sandbox attacks, oracle bound) on test and a subset on train, validate. CPU only, ~4h."
