@@ -24,9 +24,11 @@ OUT = ROOT / "outputs" / "tune_omega"
 SUBMISSION = ROOT / "method" / "omega" / "submission.json"
 # With the anchor problem solved exactly, the trust-region size kappa is the
 # operative knob (the radius sqrt(2 kappa) sigma_t / A_t binds at most steps);
-# lambda only matters at the last, low-noise steps.
-KAPPAS = (0.003, 0.01, 0.03, 0.1, 0.3)
-LAMS = (0.1, 1.0)
+# lambda only matters at the last, low-noise steps.  An earlier grid over
+# kappa in {0.003 .. 0.3}, lambda in {0.1, 1} peaked at its corner (0.3, 1),
+# so the grid now brackets that corner from both sides.
+KAPPAS = (0.1, 0.3, 1.0, 3.0)
+LAMS = (1.0, 3.0)
 
 
 def proxy_rank(scores: dict, reference: dict, names: list[str], population: list[str]) -> dict[str, float]:

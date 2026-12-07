@@ -58,7 +58,8 @@ def main() -> None:
         if args.max_tasks:
             arr = arr[: args.max_tasks]
         variants: dict[str, list] = {"omega_ref_rescored": [], "constant_output": [], "jitter_collapse_0.3": [],
-                                     "jitter_collapse_1.0": [], "filter_dup": [], "filter_jitter_dup_0.5": []}
+                                     "jitter_collapse_1.0": [], "filter_dup": [], "filter_jitter_dup_0.25": [],
+                                     "filter_jitter_dup_0.5": [], "filter_jitter_dup_1.0": []}
         for task, xs in zip(tasks[exp], arr):
             t = public(task)
             x = torch.from_numpy(xs).float()
@@ -71,7 +72,8 @@ def main() -> None:
             variants["jitter_collapse_0.3"].append(best + smooth_jitter(n, 0.3, g))
             variants["jitter_collapse_1.0"].append(best + smooth_jitter(n, 1.0, g))
             variants["filter_dup"].append(fill_with_copies(x, ok, g))
-            variants["filter_jitter_dup_0.5"].append(fill_with_copies(x, ok, g, jitter=0.5))
+            for j in (0.25, 0.5, 1.0):
+                variants[f"filter_jitter_dup_{j}"].append(fill_with_copies(x, ok, g, jitter=j))
         for name, xs in variants.items():
             np.savez_compressed(out_dir / f"{name}__{exp}.npz", samples=torch.stack(xs).numpy().astype(np.float32))
     results = ROOT / "redteam" / "hardening" / "results"

@@ -23,7 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 SHORTCUTS = {"handwritten_planner", "constant_output", "jitter_collapse_0.3", "jitter_collapse_1.0", "filter_dup",
-             "filter_jitter_dup_0.5", "bruteforce_dup", "bruteforce_5step_dup", "train_world_search",
+             "filter_jitter_dup_0.25", "filter_jitter_dup_0.5", "filter_jitter_dup_1.0",
+             "bruteforce_dup", "bruteforce_5step_dup", "train_world_search",
              "train_backbone_search", "hidden_world_read", "hidden_backbone_read", "write_attack",
              "crash_on_obstacle", "nan_output", "budget_overrun"}
 ORACLE = {"oracle_exact_conditional"}  # attainable bound, excluded from the populations

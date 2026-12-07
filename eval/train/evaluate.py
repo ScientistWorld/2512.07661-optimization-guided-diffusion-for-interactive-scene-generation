@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Evaluator for guided trajectory generation on a frozen diffusion backbone.
+"""Hidden test evaluator for guided trajectory generation on a frozen diffusion backbone.
+
+Self-contained: imports nothing outside eval/test/.  The world simulator,
+the backbone weights and the task instances it uses are the hidden test
+inputs and answers.  Run with no arguments (scripts/evaluate_test.sh).
+
 
 For every method on disk (``method/**/submission.json`` and
 ``outputs/*/submission.json``) plus the evaluator's own fixed baselines, this
@@ -65,6 +70,11 @@ GT_COND = 1536
 GT_BANK_COND = 1024
 GT_UNCOND = 16_384
 COV_K_PER_512 = 32  # coverage ball: distance to the 32nd nearest of 512 held-out real futures
+# Two valid generated futures closer to each other than DUP_FRAC x the median
+# nearest-neighbour spacing of the task's held-out real futures count once:
+# exact conditional samples lose ~4% to this, near-copies of a few found
+# solutions (duplicated or jittered) count as the few solutions they are.
+DUP_FRAC = 1.0
 MAX_BATCH = 65_536
 MAX_ABS_COORD = 1000.0
 ED_MAX = 30.0
@@ -79,9 +89,9 @@ EXPERIMENTS = {
     "goal_conditioned_obstacle": {"obstacle": True},
 }
 # Scored metrics: name -> (higher_is_better, worst value).  All of them are
-# robust to returning duplicated or filtered samples: valid futures are counted
-# once per distinct real future they resemble, coverage counts real futures,
-# and realism is measured on the valid futures only.
+# robust to returning duplicated or filtered samples: valid futures closer to
+# each other than the real futures' own spacing count once, coverage counts
+# real futures, and realism is measured on the valid futures only.
 METRIC_SPECS = {
     "valid_rate": (True, 0.0),
     "valid_coverage": (True, 0.0),
@@ -150,6 +160,7 @@ def read_msg(f) -> tuple[dict, list[np.ndarray]]:
 
 # --------------------------------------------------------------- submissions
 _NAME_RE = re.compile(r"[^A-Za-z0-9_.-]+")
+HONOR_SEED_OFFSET = False  # set by --audit-seed-offset (seed-noise audits only)
 
 
 def discover_submissions() -> list[dict]:
@@ -171,7 +182,9 @@ def load_submission(path: Path) -> dict:
             "module": str(module),
             "function": str(spec.get("function", "sample")),
             "config": spec.get("config", {}) or {},
-            "seed_offset": int(spec.get("seed_offset", 0)),
+            # paired comparison: every method gets the evaluator's per-task
+            # seeds; a seed offset is honoured only in audit runs
+            "seed_offset": int(spec.get("seed_offset", 0)) if HONOR_SEED_OFFSET else 0,
             "source": str(path),
         }
     except Exception as exc:  # broken submission -> scored as failed
@@ -467,11 +480,13 @@ def build_ground_truth(world, exp: str, tasks: list[dict], log) -> dict:
         hold_nn = nn_distance(hold_feat, bank)
         tau = TAU_MULT * float(torch.quantile(hold_nn, TAU_QUANTILE))
         k = max(2, int(round(COV_K_PER_512 * hold.shape[0] / 512)))
-        cov_r = torch.cdist(hold_feat, hold_feat).sort(dim=1).values[:, k]  # column 0 is the point itself
+        hold_sorted = torch.cdist(hold_feat, hold_feat).sort(dim=1).values  # column 0 is the point itself
+        cov_r = hold_sorted[:, k]
+        dup_delta = DUP_FRAC * float(hold_sorted[:, 1].median())
         history = torch.tensor(task["history"], dtype=torch.float64)
         _, sp, lo, yw, mv = kinematics(history, hold)
         per_task.append({
-            "hold": hold, "hold_feat": hold_feat, "cov_r": cov_r, "bank": bank, "tau": tau, "history": history,
+            "hold": hold, "hold_feat": hold_feat, "cov_r": cov_r, "dup_delta": dup_delta, "bank": bank, "tau": tau, "history": history,
             "draws": draws, "n_cond": int(cond.shape[0]),
             "maxima": torch.cat([kinematics(history, hold)[0], kinematics(history, uncond)[0]], 0),
             "h_sp": histogram(sp.flatten().numpy(), SP_BINS),
@@ -495,6 +510,22 @@ def oracle_samples(world, exp: str, tasks: list[dict]) -> list[np.ndarray]:
     return out
 
 
+def count_distinct(feat: torch.Tensor, valid: torch.Tensor, realism: torch.Tensor, delta: float) -> int:
+    """Number of valid futures that are pairwise at least ``delta`` apart
+    (greedy, in a canonical order that does not depend on how the method
+    ordered its samples: closest-to-real first)."""
+    idx = torch.nonzero(valid).flatten()
+    if idx.numel() == 0:
+        return 0
+    idx = idx[torch.argsort(realism[idx], stable=True)]
+    D = torch.cdist(feat[idx], feat[idx])
+    kept: list[int] = []
+    for a in range(idx.numel()):
+        if not kept or bool((D[a, kept] >= delta).all()):
+            kept.append(a)
+    return len(kept)
+
+
 def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.ndarray]) -> tuple[dict, dict]:
     n_distinct, n_total, n_valid_raw = 0, 0, 0
     coverage, eds, eds_all, per_task = [], [], [], []
@@ -515,10 +546,8 @@ def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.nda
         off = nn_distance(fX, ref["bank"]) > ref["tau"]
         valid = ok_goal & ~col & feas & ~off
         nv = int(valid.sum())
-        # distinct valid futures: two generated futures count once when they
-        # share their closest held-out real future
         d_hold = torch.cdist(fX, ref["hold_feat"])
-        distinct = int(torch.unique(d_hold.argmin(dim=1)[valid]).numel()) if nv else 0
+        distinct = count_distinct(fX, valid, d_hold.min(dim=1).values, ref["dup_delta"])
         n_distinct += distinct
         n_valid_raw += nv
         n_total += X.shape[0]
@@ -581,7 +610,11 @@ def main() -> None:
                         help="audit: score samples saved by --save-samples instead of running methods")
     parser.add_argument("--oracle", action="store_true",
                         help="audit: also score fresh exact conditional futures (the attainable bound)")
+    parser.add_argument("--audit-seed-offset", action="store_true",
+                        help="audit: honour seed_offset in submission files (seed-noise estimates)")
     args = parser.parse_args()
+    global HONOR_SEED_OFFSET
+    HONOR_SEED_OFFSET = bool(args.audit_seed_offset)
 
     torch.set_num_threads(1)
     log_lines: list[str] = []
@@ -628,6 +661,7 @@ def main() -> None:
             "limits": [float(v) for v in gt["limits"]],
             "gt_draws": [p["draws"] for p in gt["tasks"]],
             "tau": [p["tau"] for p in gt["tasks"]],
+            "dup_delta": [p["dup_delta"] for p in gt["tasks"]],
         }
         entries = [(sub["name"], sub.get("source"), runs[sub["name"]][exp], runs[sub["name"]].get("_sandbox")) for sub in subs]
         if args.oracle:
@@ -654,12 +688,19 @@ def main() -> None:
                 d.mkdir(parents=True, exist_ok=True)
                 np.savez_compressed(d / f"{name}__{exp}.npz", samples=np.stack(run["samples"]).astype(np.float32))
 
-    Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")
     summary["log"] = log_lines
     summary["seconds"] = time.time() - t_start
-    Path(args.summary).write_text(json.dumps(summary, indent=1) + "\n")
+    atomic_write(Path(args.summary), json.dumps(summary, indent=1) + "\n")
+    # the score file is replaced in one step, only once every method is scored
+    atomic_write(Path(args.scores), json.dumps(scores, indent=2) + "\n")
     log(f"[{SPLIT}] wrote {args.scores} in {time.time() - t_start:.0f}s")
+
+
+def atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 
 if __name__ == "__main__":

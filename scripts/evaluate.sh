@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p scoring
 rm -f scoring/scores.json
+python3 eval/train/write_failed.py --pre --scores scoring/scores.json
 if ! python eval/train/evaluate.py --scores scoring/scores.json --summary scoring/summary_train.json "$@"; then
-  rm -f scoring/scores.json
   python3 eval/train/write_failed.py --scores scoring/scores.json
 fi

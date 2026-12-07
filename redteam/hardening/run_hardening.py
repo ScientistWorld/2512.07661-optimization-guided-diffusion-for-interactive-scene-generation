@@ -85,6 +85,7 @@ def main() -> None:
         "--scores", str(RESULTS / f"scores_{tag}_probes.json"),
         "--summary", str(ROOT / "outputs" / "hardening" / f"summary_{tag}_probes.json"),
         "--save-samples", str(ROOT / "outputs" / "hardening" / f"samples_{tag}"),
+        "--audit-seed-offset",  # omega_seed1/2 estimate the reference's seed noise
     ]
     for p in paths:
         cmd += ["--submission", p]

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Fallback used by scripts/evaluate_test.sh when the evaluator itself fails.
+"""Worst-value score file for every method on disk (pure standard library).
 
-Pure standard-library Python.  Writes the worst value of every metric of every
-experiment for every method found on disk, so a crashed test can never leave a
-stale or forged score file behind or let a method skip an experiment.
+The split's evaluate script writes this file *before* the evaluator starts
+and again if the evaluator fails; the evaluator replaces it in one step only
+after every method is scored.  A run that crashes, hangs or is killed
+therefore leaves the worst value of every metric of every experiment for
+every method found on disk, never a stale or forged file or a missing entry.
 """
 
 from __future__ import annotations
@@ -52,6 +54,7 @@ def method_names() -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--pre", action="store_true", help="written before the evaluator starts")
     parser.add_argument("--scores", default=str(ROOT / "scoring" / "scores_test.json"))
     args = parser.parse_args()
     names = method_names()
@@ -63,7 +66,8 @@ def main() -> None:
     }
     Path(args.scores).parent.mkdir(parents=True, exist_ok=True)
     Path(args.scores).write_text(json.dumps(scores, indent=2) + "\n")
-    print(f"[fallback] evaluator failed; wrote worst values for {names} to {args.scores}")
+    what = "placeholder until the evaluator finishes" if args.pre else "evaluator failed"
+    print(f"[fallback] {what}: wrote worst values for {names} to {args.scores}")
 
 
 if __name__ == "__main__":
