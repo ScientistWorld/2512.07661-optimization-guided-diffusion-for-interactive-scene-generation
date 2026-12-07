@@ -11,7 +11,8 @@ reference config in method/omega/submission.json.  Every probe runs through
 the evaluator exactly as a submission would, independence audit included.
 
 Environment: HARDENING_MAX_TASKS (smoke runs), HARDENING_ORACLE=0 (skip the
-exact-sample bound), HARDENING_SKIP=a,b (leave probes out), HARDENING_TAG.
+exact-sample bound), HARDENING_SKIP=a,b (leave probes out), HARDENING_TAG,
+HARDENING_NO_BASELINES=1 (do not re-score the evaluator's baselines).
 """
 
 from __future__ import annotations
@@ -40,6 +41,8 @@ def probes(ref: dict) -> dict:
         # trade-off retunes of the reference (its tuned neighbours)
         "omega_lam_x3": (OMEGA, "sample", {"lam": lam * 3}, 0),
         "omega_lam_div3": (OMEGA, "sample", {"lam": lam / 3}, 0),
+        "omega_kappa_x3": (OMEGA, "sample", {"kappa": k * 3}, 0),
+        "omega_kappa_div3": (OMEGA, "sample", {"kappa": k / 3}, 0),
         # candidate better variants: per-future best-of-k OMEGA chains in the same budget
         "omega_best2": (PROBE, "omega_best_of_k", {"best_k": 2, "lam_scale": 1.0}, 0),
         "omega_best2_lam2": (PROBE, "omega_best_of_k", {"best_k": 2, "lam_scale": 2.0}, 0),
@@ -102,6 +105,8 @@ def main() -> None:
         cmd += ["--max-tasks", os.environ["HARDENING_MAX_TASKS"]]
     if os.environ.get("HARDENING_ORACLE", "1") == "1":
         cmd += ["--oracle"]
+    if os.environ.get("HARDENING_NO_BASELINES", "0") == "1":
+        cmd += ["--no-baselines"]
     subprocess.run(cmd, check=True, cwd=str(ROOT))
 
 

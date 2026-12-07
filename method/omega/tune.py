@@ -22,12 +22,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "tune_omega"
 SUBMISSION = ROOT / "method" / "omega" / "submission.json"
-# Earlier grids peaked at their corner twice: kappa in {0.003 .. 0.3} x lambda
-# in {0.1, 1} at (0.3, 1), then kappa in {0.1 .. 3} x lambda in {1, 3} at
-# (3, 3), with kappa = 1 within noise of kappa = 3 and lambda = 3 far ahead of
-# lambda = 1.  This grid brackets (3, 3) from both sides in kappa and extends
-# lambda by two factors of ~3.
-KAPPAS = (0.3, 1.0, 3.0)
+# Earlier grids peaked at their corner: kappa in {0.003 .. 0.3} x lambda in
+# {0.1, 1} at (0.3, 1), then kappa in {0.1 .. 3} x lambda in {1, 3} at (3, 3).
+# This grid brackets the optimum on both sides in both knobs (lambda = 10 beats
+# 3 and 30; kappa is bracketed by 0.3 and 10).
+KAPPAS = (0.3, 1.0, 3.0, 10.0)
 LAMS = (3.0, 10.0, 30.0)
 
 
@@ -57,6 +56,9 @@ def main() -> None:
     parser.add_argument("--kappas", type=float, nargs="*", default=list(KAPPAS))
     parser.add_argument("--lams", type=float, nargs="*", default=list(LAMS))
     parser.add_argument("--max-tasks", type=int, default=None, help="smoke tests only")
+    parser.add_argument("--reuse", action="store_true",
+                        help="keep grid points already scored in outputs/tune_omega/scores_train_grid.json "
+                             "(the evaluator is deterministic) and evaluate only the missing ones")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     names, paths, configs = [], [], {}
@@ -70,15 +72,31 @@ def main() -> None:
         paths.append(str(d / "submission.json"))
         configs[name] = cfg
     scores_path = OUT / "scores_train_grid.json"
-    # the grid points share one code path, so the independence audit (run on the
-    # chosen config by every official evaluation) is skipped here to save time
-    cmd = [sys.executable, str(ROOT / "eval" / "train" / "evaluate.py"), "--scores", str(scores_path),
-           "--summary", str(OUT / "summary_train_grid.json"), "--audit-per-task", "0"]
-    for p in paths:
-        cmd += ["--submission", p]
-    if args.max_tasks:
-        cmd += ["--max-tasks", str(args.max_tasks)]
-    subprocess.run(cmd, check=True, cwd=str(ROOT))
+    old = None
+    if args.reuse and scores_path.exists() and not args.max_tasks:
+        old = json.loads(scores_path.read_text())
+    have = set(old["experiments"]["goal_reaching_low_density"]["results"]) if old else set()
+    todo = [p for n, p in zip(names, paths) if n not in have]
+    if todo:
+        new_path = OUT / "scores_train_grid_new.json"
+        # the grid points share one code path, so the independence audit (run on the
+        # chosen config by every official evaluation) is skipped here to save time
+        cmd = [sys.executable, str(ROOT / "eval" / "train" / "evaluate.py"), "--scores", str(new_path),
+               "--summary", str(OUT / "summary_train_grid_new.json"), "--audit-per-task", "0"]
+        if old is not None and {"standard_ddpm", "objective_no_kl"} <= have:
+            cmd += ["--no-baselines"]
+        for p in todo:
+            cmd += ["--submission", p]
+        if args.max_tasks:
+            cmd += ["--max-tasks", str(args.max_tasks)]
+        subprocess.run(cmd, check=True, cwd=str(ROOT))
+        new = json.loads(new_path.read_text())
+        if old is not None:
+            for exp, entry in new["experiments"].items():
+                old["experiments"][exp]["results"].update(entry["results"])
+            new = old
+        scores_path.write_text(json.dumps(new, indent=2) + "\n")
+        new_path.unlink()
     scores = json.loads(scores_path.read_text())
     reference = json.loads((ROOT / "scoring" / "reference.json").read_text())
     population = names + ["standard_ddpm", "objective_no_kl"]

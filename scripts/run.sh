@@ -87,8 +87,15 @@ fi
 
 if ! done_ tune; then
   stamp "tune"
-  python method/omega/tune.py || { echo "[run] tuning failed"; exit 1; }
+  before=$(cat method/omega/submission.json 2>/dev/null)
+  # --reuse keeps grid points already scored (deterministic evaluator) and
+  # evaluates only missing ones; a fresh clone runs the whole grid
+  python method/omega/tune.py --reuse || { echo "[run] tuning failed"; exit 1; }
   cat method/omega/submission.json
+  if [ "$before" != "$(cat method/omega/submission.json)" ]; then
+    echo "[run] tuned config changed: official runs and probes are redone"
+    rm -f outputs/stage/train.done outputs/stage/test.done outputs/stage/probes_test.done outputs/stage/probes_train.done
+  fi
   mark tune
 fi
 
@@ -135,6 +142,11 @@ if [ "${GYM_AUDIT:-1}" = "1" ]; then
     HARDENING_SKIP=omega_ref python redteam/hardening/run_hardening.py test || echo "[run] test probes failed"
     python3 redteam/hardening/rank.py test || true
     mark probes_test
+  fi
+  if ! python3 -c "import json,sys; d=json.load(open('redteam/hardening/results/scores_test_probes.json')); sys.exit(0 if 'omega_kappa_x3' in d['experiments']['goal_reaching_low_density']['results'] else 1)"; then
+    stamp "extra probes test (kappa retunes of the reference)"
+    HARDENING_ORACLE=0 HARDENING_NO_BASELINES=1 HARDENING_TAG=test_extra python redteam/hardening/run_hardening.py test omega_kappa_x3,omega_kappa_div3 \
+      && python3 redteam/hardening/merge_probes.py test test_extra && python3 redteam/hardening/rank.py test || echo "[run] extra probes failed"
   fi
   if ! done_ probes_train; then
     stamp "probes train (subset)"
