@@ -4,6 +4,6 @@
   "function": "sample",
   "config": {
     "kappa": 3.0,
-    "lam": 3.0
+    "lam": 10.0
   }
 }

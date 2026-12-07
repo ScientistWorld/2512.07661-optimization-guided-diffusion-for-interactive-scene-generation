@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final hardening check (CPU): smoke, OMEGA kappa/lambda retune on train (grid brackets previous corner optimum), official train + hidden test with the spacing-based duplicate guard and pre-written worst-value files, kill check, variants/shortcuts/oracle probes on test, subset on train, validate. ~3h."
+notes: "Hardening check: smoke (audit/sandbox), retune OMEGA on train, official train + hidden test (forged-file and kill checks), all probes through the hidden test with ranks, train probe subset, validate"

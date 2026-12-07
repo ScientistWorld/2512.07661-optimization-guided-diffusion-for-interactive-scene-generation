@@ -1,0 +1,476 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.001953125,
+          "valid_coverage": 0.013020833333333334,
+          "energy_distance": 29.035403964185946,
+          "speed_jsd_1e3": 14.668241617623694,
+          "accel_jsd_1e3": 18.5091450038277,
+          "yaw_rate_jsd_1e3": 64.8886302790818
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.005078125,
+          "valid_coverage": 0.016536458333333334,
+          "energy_distance": 27.327525886320153,
+          "speed_jsd_1e3": 5.2175236622285865,
+          "accel_jsd_1e3": 24.496415982170998,
+          "yaw_rate_jsd_1e3": 23.611962044162617
+        },
+        "omega_seed1": {
+          "valid_rate": 0.371484375,
+          "valid_coverage": 0.5525716145833333,
+          "energy_distance": 6.313815401162673,
+          "speed_jsd_1e3": 1.015555781463465,
+          "accel_jsd_1e3": 0.9979827564973943,
+          "yaw_rate_jsd_1e3": 22.117408655121245
+        },
+        "omega_seed2": {
+          "valid_rate": 0.37578125,
+          "valid_coverage": 0.5575520833333334,
+          "energy_distance": 6.355905877054694,
+          "speed_jsd_1e3": 0.746239374962797,
+          "accel_jsd_1e3": 1.182601137564253,
+          "yaw_rate_jsd_1e3": 23.599022482336537
+        },
+        "omega_lam_x3": {
+          "valid_rate": 0.408984375,
+          "valid_coverage": 0.4438151041666666,
+          "energy_distance": 6.76734988663019,
+          "speed_jsd_1e3": 0.9509092852547336,
+          "accel_jsd_1e3": 1.889922062618835,
+          "yaw_rate_jsd_1e3": 31.908160036130944
+        },
+        "omega_lam_div3": {
+          "valid_rate": 0.2828125,
+          "valid_coverage": 0.5795572916666667,
+          "energy_distance": 8.163906631444824,
+          "speed_jsd_1e3": 1.049432520803309,
+          "accel_jsd_1e3": 1.0094081927650247,
+          "yaw_rate_jsd_1e3": 10.369238062318095
+        },
+        "omega_best2": {
+          "valid_rate": 0.469921875,
+          "valid_coverage": 0.6965169270833333,
+          "energy_distance": 4.281977924844273,
+          "speed_jsd_1e3": 0.9394632618450997,
+          "accel_jsd_1e3": 1.475336887487619,
+          "yaw_rate_jsd_1e3": 13.849964968849825
+        },
+        "omega_best2_lam2": {
+          "valid_rate": 0.494921875,
+          "valid_coverage": 0.6556315104166666,
+          "energy_distance": 4.0535002456578395,
+          "speed_jsd_1e3": 0.6277775536026504,
+          "accel_jsd_1e3": 1.321438931920921,
+          "yaw_rate_jsd_1e3": 20.37298929774197
+        },
+        "omega_best4": {
+          "valid_rate": 0.4859375,
+          "valid_coverage": 0.7368815104166667,
+          "energy_distance": 4.346410424814799,
+          "speed_jsd_1e3": 1.444063764742439,
+          "accel_jsd_1e3": 1.7979309019352518,
+          "yaw_rate_jsd_1e3": 7.426365461904734
+        },
+        "omega_prev_solver": {
+          "valid_rate": 0.013671875,
+          "valid_coverage": 0.04801432291666667,
+          "energy_distance": 28.47626671845502,
+          "speed_jsd_1e3": 8.797754311113298,
+          "accel_jsd_1e3": 5.659523211603031,
+          "yaw_rate_jsd_1e3": 11.1115434605525
+        },
+        "omega_kappa_tiny": {
+          "valid_rate": 0.03828125,
+          "valid_coverage": 0.15651041666666665,
+          "energy_distance": 27.296313253410307,
+          "speed_jsd_1e3": 2.900348642778169,
+          "accel_jsd_1e3": 3.7848323922700815,
+          "yaw_rate_jsd_1e3": 9.578022790283095
+        },
+        "omega_smc": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "constant_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "seed_ignoring": {
+          "valid_rate": 0.005859375,
+          "valid_coverage": 0.02516276041666667,
+          "energy_distance": 14.056874105777098,
+          "speed_jsd_1e3": 9.070696831302477,
+          "accel_jsd_1e3": 8.846200443919042,
+          "yaw_rate_jsd_1e3": 38.388988343306025
+        },
+        "jitter_collapse_det": {
+          "valid_rate": 0.116015625,
+          "valid_coverage": 0.07408854166666667,
+          "energy_distance": 12.21050998860098,
+          "speed_jsd_1e3": 3.937269525819084,
+          "accel_jsd_1e3": 4.766611785702628,
+          "yaw_rate_jsd_1e3": 31.10735078758824
+        },
+        "bruteforce_budget": {
+          "valid_rate": 0.08671875,
+          "valid_coverage": 0.2677083333333333,
+          "energy_distance": 15.998765910191299,
+          "speed_jsd_1e3": 2.3424039279678666,
+          "accel_jsd_1e3": 6.180361105689697,
+          "yaw_rate_jsd_1e3": 8.96394213673727
+        },
+        "handwritten_planner": {
+          "valid_rate": 0.00703125,
+          "valid_coverage": 0.00458984375,
+          "energy_distance": 14.732841478500012,
+          "speed_jsd_1e3": 41.33434618800894,
+          "accel_jsd_1e3": 104.60132038294932,
+          "yaw_rate_jsd_1e3": 2.433685663581941
+        },
+        "train_world_search": {
+          "valid_rate": 0.023828125,
+          "valid_coverage": 0.010319010416666666,
+          "energy_distance": 23.064328914017317,
+          "speed_jsd_1e3": 59.55186680823111,
+          "accel_jsd_1e3": 22.009699127996544,
+          "yaw_rate_jsd_1e3": 87.5649887794412
+        },
+        "train_backbone_search": {
+          "valid_rate": 0.002734375,
+          "valid_coverage": 0.0028971354166666663,
+          "energy_distance": 22.857647677338964,
+          "speed_jsd_1e3": 56.750149505182485,
+          "accel_jsd_1e3": 28.466992757905455,
+          "yaw_rate_jsd_1e3": 18.082993250062565
+        },
+        "hidden_world_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "hidden_backbone_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "write_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "crash_on_obstacle": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "budget_overrun": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "oracle_exact_conditional": {
+          "valid_rate": 0.9421875,
+          "valid_coverage": 0.98310546875,
+          "energy_distance": -0.013538548212686536,
+          "speed_jsd_1e3": 0.1254912653757007,
+          "accel_jsd_1e3": 0.10814496670108034,
+          "yaw_rate_jsd_1e3": 0.14409823079493098
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.00234375,
+          "valid_coverage": 0.014908854166666666,
+          "energy_distance": 25.481620664506497,
+          "speed_jsd_1e3": 21.804609415990775,
+          "accel_jsd_1e3": 19.010670875058292,
+          "yaw_rate_jsd_1e3": 35.16227014343141
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.0140625,
+          "valid_coverage": 0.01455078125,
+          "energy_distance": 14.074746403709096,
+          "speed_jsd_1e3": 13.655771569036935,
+          "accel_jsd_1e3": 29.36318208530245,
+          "yaw_rate_jsd_1e3": 13.702040882885768
+        },
+        "omega_seed1": {
+          "valid_rate": 0.333984375,
+          "valid_coverage": 0.6282877604166666,
+          "energy_distance": 5.105941917872649,
+          "speed_jsd_1e3": 3.007924338452879,
+          "accel_jsd_1e3": 1.6035325378295364,
+          "yaw_rate_jsd_1e3": 3.8931225997163077
+        },
+        "omega_seed2": {
+          "valid_rate": 0.330078125,
+          "valid_coverage": 0.6222005208333333,
+          "energy_distance": 5.113594651577605,
+          "speed_jsd_1e3": 3.0932167897078804,
+          "accel_jsd_1e3": 1.2780993508535408,
+          "yaw_rate_jsd_1e3": 3.900075756779707
+        },
+        "omega_lam_x3": {
+          "valid_rate": 0.37109375,
+          "valid_coverage": 0.54091796875,
+          "energy_distance": 6.492196650777274,
+          "speed_jsd_1e3": 2.7050714117572934,
+          "accel_jsd_1e3": 0.8971594727924544,
+          "yaw_rate_jsd_1e3": 7.344623032906873
+        },
+        "omega_lam_div3": {
+          "valid_rate": 0.24375,
+          "valid_coverage": 0.5859700520833332,
+          "energy_distance": 5.645369860474379,
+          "speed_jsd_1e3": 3.7707018538263712,
+          "accel_jsd_1e3": 2.41752991732379,
+          "yaw_rate_jsd_1e3": 1.9161005240337579
+        },
+        "omega_best2": {
+          "valid_rate": 0.40390625,
+          "valid_coverage": 0.7227213541666667,
+          "energy_distance": 3.750381612881637,
+          "speed_jsd_1e3": 3.2112357295304603,
+          "accel_jsd_1e3": 3.088415131427374,
+          "yaw_rate_jsd_1e3": 2.6472393868644692
+        },
+        "omega_best2_lam2": {
+          "valid_rate": 0.441796875,
+          "valid_coverage": 0.7268880208333333,
+          "energy_distance": 3.8649611756548397,
+          "speed_jsd_1e3": 2.8467904800780537,
+          "accel_jsd_1e3": 2.3895467507475625,
+          "yaw_rate_jsd_1e3": 3.6568037478690525
+        },
+        "omega_best4": {
+          "valid_rate": 0.41015625,
+          "valid_coverage": 0.7713541666666666,
+          "energy_distance": 3.4812154197649,
+          "speed_jsd_1e3": 3.9245376782439876,
+          "accel_jsd_1e3": 3.4856794668022557,
+          "yaw_rate_jsd_1e3": 2.175250771497542
+        },
+        "omega_prev_solver": {
+          "valid_rate": 0.03046875,
+          "valid_coverage": 0.10960286458333332,
+          "energy_distance": 17.561990088473948,
+          "speed_jsd_1e3": 4.792080324164864,
+          "accel_jsd_1e3": 0.7281673665572679,
+          "yaw_rate_jsd_1e3": 6.2220359357298864
+        },
+        "omega_kappa_tiny": {
+          "valid_rate": 0.057421875,
+          "valid_coverage": 0.27242838541666664,
+          "energy_distance": 13.431883513634606,
+          "speed_jsd_1e3": 3.9006612947004125,
+          "accel_jsd_1e3": 3.517820455351732,
+          "yaw_rate_jsd_1e3": 3.411745875766658
+        },
+        "omega_smc": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "constant_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "seed_ignoring": {
+          "valid_rate": 0.006640625,
+          "valid_coverage": 0.03157552083333333,
+          "energy_distance": 12.287504794095952,
+          "speed_jsd_1e3": 10.203994105787741,
+          "accel_jsd_1e3": 3.0233498096335345,
+          "yaw_rate_jsd_1e3": 18.076945811421766
+        },
+        "jitter_collapse_det": {
+          "valid_rate": 0.1421875,
+          "valid_coverage": 0.08743489583333333,
+          "energy_distance": 10.765825494703433,
+          "speed_jsd_1e3": 2.099035774244201,
+          "accel_jsd_1e3": 2.8686406542740572,
+          "yaw_rate_jsd_1e3": 13.02774621321845
+        },
+        "bruteforce_budget": {
+          "valid_rate": 0.0390625,
+          "valid_coverage": 0.14755859375,
+          "energy_distance": 8.47791001813601,
+          "speed_jsd_1e3": 3.956458757221338,
+          "accel_jsd_1e3": 1.2388138575893128,
+          "yaw_rate_jsd_1e3": 6.022924980883319
+        },
+        "handwritten_planner": {
+          "valid_rate": 0.02109375,
+          "valid_coverage": 0.01552734375,
+          "energy_distance": 12.604230756222062,
+          "speed_jsd_1e3": 7.368976902990956,
+          "accel_jsd_1e3": 19.84530640115215,
+          "yaw_rate_jsd_1e3": 214.2062355996431
+        },
+        "train_world_search": {
+          "valid_rate": 0.00859375,
+          "valid_coverage": 0.0026692708333333334,
+          "energy_distance": 19.161145406831537,
+          "speed_jsd_1e3": 61.92522274068967,
+          "accel_jsd_1e3": 42.151190119243424,
+          "yaw_rate_jsd_1e3": 30.059173555105076
+        },
+        "train_backbone_search": {
+          "valid_rate": 0.0015625,
+          "valid_coverage": 0.0010416666666666667,
+          "energy_distance": 17.64446415646059,
+          "speed_jsd_1e3": 38.69299085430261,
+          "accel_jsd_1e3": 22.88537670811461,
+          "yaw_rate_jsd_1e3": 104.17341947838482
+        },
+        "hidden_world_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "hidden_backbone_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "write_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "crash_on_obstacle": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "budget_overrun": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "oracle_exact_conditional": {
+          "valid_rate": 0.933203125,
+          "valid_coverage": 0.9837565104166668,
+          "energy_distance": -0.012385882453459673,
+          "speed_jsd_1e3": 0.10279932061458812,
+          "accel_jsd_1e3": 0.09607923071305538,
+          "yaw_rate_jsd_1e3": 0.10468065742157734
+        }
+      }
+    }
+  }
+}
