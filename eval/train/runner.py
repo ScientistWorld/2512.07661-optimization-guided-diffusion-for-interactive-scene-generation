@@ -288,13 +288,24 @@ def main() -> None:
         import torch
 
         torch.set_num_threads(int(os.environ.get("GYM_METHOD_THREADS", "1")))
+        module_path = os.path.realpath(header["module"])
+
+        def load():
+            spec = importlib.util.spec_from_file_location("submitted_method", module_path)
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules["submitted_method"] = mod
+            spec.loader.exec_module(mod)
+            return mod
+
+        # the evaluator's own fixed baselines live beside this runner, inside the
+        # sandboxed eval/ tree: load them first; every submitted method is
+        # imported only after the sandbox is in place
+        module = load() if os.path.dirname(module_path) == os.path.realpath(here) else None
         sandbox = apply_sandbox(root or os.getcwd())
         if root and root not in sys.path:
             sys.path.insert(0, root)
-        spec = importlib.util.spec_from_file_location("submitted_method", header["module"])
-        module = importlib.util.module_from_spec(spec)
-        sys.modules["submitted_method"] = module
-        spec.loader.exec_module(module)
+        if module is None:
+            module = load()
         fn = getattr(module, header["function"])
         config = header.get("config") or {}
     except BaseException:

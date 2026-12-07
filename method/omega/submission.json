@@ -3,7 +3,7 @@
   "module": "method/omega/sampler.py",
   "function": "sample",
   "config": {
-    "kappa": 1.0,
-    "lam": 3.0
+    "kappa": 0.3,
+    "lam": 1.0
   }
 }

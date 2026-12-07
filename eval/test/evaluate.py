@@ -277,6 +277,7 @@ def run_submission(sub: dict, exp_tasks: dict, backbone: Backbone, log) -> dict:
         hdr, _ = read_msg(proc.stdout)
         if hdr.get("type") != "ready":
             child_dead = f"init failed: {hdr.get('error', hdr)}"
+            log(f"[{SPLIT}] {sub['name']} INIT FAILED: {str(hdr.get('error', hdr)).strip().splitlines()[-1:]}")
         out["_sandbox"] = str(hdr.get("sandbox", "unknown"))
         log(f"[{SPLIT}] {sub['name']}: method sandbox = {out['_sandbox']}")
     except Exception as exc:
