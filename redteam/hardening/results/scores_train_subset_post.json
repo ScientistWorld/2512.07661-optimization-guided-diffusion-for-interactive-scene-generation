@@ -1,0 +1,140 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "constant_output": {
+          "valid_rate": 0.01484375,
+          "valid_coverage": 0.06243489583333332,
+          "realism_energy_distance": 5.560596541585184,
+          "speed_jsd_1e3": 3.8010799045361656,
+          "accel_jsd_1e3": 13.001231195325667,
+          "yaw_rate_jsd_1e3": 24.50017473037336
+        },
+        "filter_dup": {
+          "valid_rate": 0.255859375,
+          "valid_coverage": 0.563671875,
+          "realism_energy_distance": 1.2296451972818274,
+          "speed_jsd_1e3": 0.6726507675428302,
+          "accel_jsd_1e3": 4.3940287568080585,
+          "yaw_rate_jsd_1e3": 12.88235355730912
+        },
+        "filter_jitter_dup_0.25": {
+          "valid_rate": 0.540234375,
+          "valid_coverage": 0.6499674479166667,
+          "realism_energy_distance": 1.127577872926579,
+          "speed_jsd_1e3": 0.6012169227342363,
+          "accel_jsd_1e3": 4.504760111234612,
+          "yaw_rate_jsd_1e3": 13.518815244115377
+        },
+        "filter_jitter_dup_0.5": {
+          "valid_rate": 0.57890625,
+          "valid_coverage": 0.641015625,
+          "realism_energy_distance": 1.0486243486399727,
+          "speed_jsd_1e3": 0.634009904666552,
+          "accel_jsd_1e3": 4.852714477435752,
+          "yaw_rate_jsd_1e3": 13.918086105846964
+        },
+        "filter_jitter_dup_1.0": {
+          "valid_rate": 0.4203125,
+          "valid_coverage": 0.6042643229166667,
+          "realism_energy_distance": 1.020272484390885,
+          "speed_jsd_1e3": 0.7106745196873961,
+          "accel_jsd_1e3": 4.912855263311023,
+          "yaw_rate_jsd_1e3": 12.444105309381614
+        },
+        "jitter_collapse_0.3": {
+          "valid_rate": 0.15,
+          "valid_coverage": 0.14501953125,
+          "realism_energy_distance": 4.418916981920518,
+          "speed_jsd_1e3": 2.372168200173063,
+          "accel_jsd_1e3": 12.474610401564464,
+          "yaw_rate_jsd_1e3": 23.178016111975925
+        },
+        "jitter_collapse_1.0": {
+          "valid_rate": 0.209765625,
+          "valid_coverage": 0.17145182291666666,
+          "realism_energy_distance": 4.322639593692907,
+          "speed_jsd_1e3": 2.055412622559334,
+          "accel_jsd_1e3": 14.60220087295221,
+          "yaw_rate_jsd_1e3": 24.54386041176794
+        },
+        "omega_ref_rescored": {
+          "valid_rate": 0.255859375,
+          "valid_coverage": 0.563671875,
+          "realism_energy_distance": 0.9491943608701764,
+          "speed_jsd_1e3": 0.5784700029426938,
+          "accel_jsd_1e3": 4.139987359518728,
+          "yaw_rate_jsd_1e3": 11.242579490439212
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "constant_output": {
+          "valid_rate": 0.012109375,
+          "valid_coverage": 0.05224609375,
+          "realism_energy_distance": 8.71396546157907,
+          "speed_jsd_1e3": 1.8996432997598955,
+          "accel_jsd_1e3": 4.83810520370513,
+          "yaw_rate_jsd_1e3": 35.38780217770038
+        },
+        "filter_dup": {
+          "valid_rate": 0.181640625,
+          "valid_coverage": 0.5155598958333334,
+          "realism_energy_distance": 0.654817521041237,
+          "speed_jsd_1e3": 1.679259568904684,
+          "accel_jsd_1e3": 1.5844509770627595,
+          "yaw_rate_jsd_1e3": 15.669811805201036
+        },
+        "filter_jitter_dup_0.25": {
+          "valid_rate": 0.541015625,
+          "valid_coverage": 0.6450846354166667,
+          "realism_energy_distance": 0.49656819115313394,
+          "speed_jsd_1e3": 1.0661044684776622,
+          "accel_jsd_1e3": 1.4446896953983273,
+          "yaw_rate_jsd_1e3": 16.30684670394543
+        },
+        "filter_jitter_dup_0.5": {
+          "valid_rate": 0.493359375,
+          "valid_coverage": 0.6209309895833333,
+          "realism_energy_distance": 0.4445180453737191,
+          "speed_jsd_1e3": 0.904266028199075,
+          "accel_jsd_1e3": 1.4443434843827634,
+          "yaw_rate_jsd_1e3": 15.806530562111899
+        },
+        "filter_jitter_dup_1.0": {
+          "valid_rate": 0.303125,
+          "valid_coverage": 0.5714518229166667,
+          "realism_energy_distance": 0.38250347717439315,
+          "speed_jsd_1e3": 1.168711677295054,
+          "accel_jsd_1e3": 1.1336525377899074,
+          "yaw_rate_jsd_1e3": 13.84333120586406
+        },
+        "jitter_collapse_0.3": {
+          "valid_rate": 0.1921875,
+          "valid_coverage": 0.14619140625,
+          "realism_energy_distance": 1.7305822368136106,
+          "speed_jsd_1e3": 3.4277738386499728,
+          "accel_jsd_1e3": 4.067498945155681,
+          "yaw_rate_jsd_1e3": 29.359176037163362
+        },
+        "jitter_collapse_1.0": {
+          "valid_rate": 0.14140625,
+          "valid_coverage": 0.13102213541666666,
+          "realism_energy_distance": 2.700328594166944,
+          "speed_jsd_1e3": 4.7446612189936745,
+          "accel_jsd_1e3": 4.462065540447227,
+          "yaw_rate_jsd_1e3": 25.317870924295168
+        },
+        "omega_ref_rescored": {
+          "valid_rate": 0.181640625,
+          "valid_coverage": 0.5155598958333334,
+          "realism_energy_distance": 0.9333485247478803,
+          "speed_jsd_1e3": 0.3045725925183446,
+          "accel_jsd_1e3": 1.2638788883949115,
+          "yaw_rate_jsd_1e3": 10.39407060293588
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.00234375,
+          "valid_coverage": 0.011067708333333334,
+          "realism_energy_distance": 29.257098845405913,
+          "speed_jsd_1e3": 10.533988528843928,
+          "accel_jsd_1e3": 19.962661608200165,
+          "yaw_rate_jsd_1e3": 85.84580143977915
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.00625,
+          "valid_coverage": 0.01604817708333333,
+          "realism_energy_distance": 27.00408727076887,
+          "speed_jsd_1e3": 7.081725817797027,
+          "accel_jsd_1e3": 18.936067903917014,
+          "yaw_rate_jsd_1e3": 44.03344900642852
+        },
+        "omega": {
+          "valid_rate": 0.255859375,
+          "valid_coverage": 0.563671875,
+          "realism_energy_distance": 0.9491943608701764,
+          "speed_jsd_1e3": 0.5784700029426938,
+          "accel_jsd_1e3": 4.139987359518728,
+          "yaw_rate_jsd_1e3": 11.242579490439212
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.002734375,
+          "valid_coverage": 0.015169270833333331,
+          "realism_energy_distance": 30.0,
+          "speed_jsd_1e3": 5.868783693502888,
+          "accel_jsd_1e3": 17.577858909055923,
+          "yaw_rate_jsd_1e3": 95.06335457929953
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.001953125,
+          "valid_coverage": 0.005989583333333333,
+          "realism_energy_distance": 30.0,
+          "speed_jsd_1e3": 8.781404951788797,
+          "accel_jsd_1e3": 22.02173115459221,
+          "yaw_rate_jsd_1e3": 104.04218422939658
+        },
+        "omega": {
+          "valid_rate": 0.181640625,
+          "valid_coverage": 0.5155598958333334,
+          "realism_energy_distance": 0.9333485247478803,
+          "speed_jsd_1e3": 0.3045725925183446,
+          "accel_jsd_1e3": 1.2638788883949115,
+          "yaw_rate_jsd_1e3": 10.39407060293588
+        }
+      }
+    }
+  }
+}
