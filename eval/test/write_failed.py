@@ -21,7 +21,7 @@ BUILTIN = ("standard_ddpm", "objective_no_kl")
 WORST = {
     "valid_rate": 0.0,
     "valid_coverage": 0.0,
-    "realism_energy_distance": 30.0,
+    "energy_distance": 30.0,
     "speed_jsd_1e3": 1000.0 * math.log(2.0),
     "accel_jsd_1e3": 1000.0 * math.log(2.0),
     "yaw_rate_jsd_1e3": 1000.0 * math.log(2.0),

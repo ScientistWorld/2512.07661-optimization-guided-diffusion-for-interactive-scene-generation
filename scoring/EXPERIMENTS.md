@@ -1,17 +1,38 @@
 # Experiments
 
-## appendix_toy_manifold_guidance
+Both experiments ask a sampler built on a frozen trajectory diffusion model
+to produce futures of a vehicle that satisfy a constraint the model was never
+trained on, and score the result against exact samples of the real
+conditional distribution.  They are scored on a hidden test world, backbone
+and task set that differ from the visible train split, so a method must work
+from the model it is handed.
 
-This controlled low-dimensional experiment tests whether a generator can satisfy an external preference while keeping samples on a learned multimodal distribution. The evaluator compares three submitted sample sets with the same artifact format.
+## goal_reaching_low_density (weight 0.4)
 
-The benefit metric is distance to the requested point. The constraint metrics measure whether samples remain close to valid modes and keep broad mode coverage instead of collapsing to a single region.
+Establishes whether a method can make a pretrained generator satisfy a
+user-specified goal that lies in a low-probability region of its learned
+distribution (real futures of the same history reach it only 0.1-0.4% of the
+time), without paying for it in realism.  The benefit is the fraction of
+returned futures that are valid (reach the goal and are still realistic,
+feasible and on the data manifold); the constraints are diversity (coverage
+of the real conditional futures), the distance between the returned futures'
+distribution and the exact conditional one, and distributional realism of
+speed, acceleration and yaw rate.  It mirrors the paper's toy study of
+guidance toward a low-density point and its goal-conditioned controllability
+results.
 
-## appendix_toy_manifold_guidance_left
+## goal_conditioned_obstacle (weight 0.6)
 
-This repeats the same evaluation with the requested point mirrored to another low-density region. It checks that performance is not specific to one target location.
+The same question with a safety constraint added: futures must also avoid an
+obstacle placed on typical goal-reaching paths.  It mirrors the paper's
+claim that the generated scenes become valid more often (goal reached,
+no collision, kinematically feasible) while their realism is preserved.  Same
+benefit and constraint metrics as above; weighted higher because it combines
+controllability with collision avoidance, as the paper's main validity
+results do.
 
-The same benefit and constraint metrics are used as in `appendix_toy_manifold_guidance`.
+## What is held fixed
 
-## Non-Scored Driving Expansion
-
-The workspace also contains a scaled synthetic multi-agent driving experiment and evaluator. It is documented in `PROGRESS.md` as an attempted expansion, but it is not part of the active gym score because the reproduced guided result did not improve over its baseline and the simplified setup was near-saturated.
+Both experiments use 40 tasks, 64 independent futures per task, 100 backbone
+evaluations per future, the same per-future seeds for every method, and
+ground truth drawn by the evaluator after the method has returned.

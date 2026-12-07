@@ -22,13 +22,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "tune_omega"
 SUBMISSION = ROOT / "method" / "omega" / "submission.json"
-# With the anchor problem solved exactly, the trust-region size kappa is the
-# operative knob (the radius sqrt(2 kappa) sigma_t / A_t binds at most steps);
-# lambda only matters at the last, low-noise steps.  An earlier grid over
-# kappa in {0.003 .. 0.3}, lambda in {0.1, 1} peaked at its corner (0.3, 1),
-# so the grid now brackets that corner from both sides.
-KAPPAS = (0.1, 0.3, 1.0, 3.0)
-LAMS = (1.0, 3.0)
+# Earlier grids peaked at their corner twice: kappa in {0.003 .. 0.3} x lambda
+# in {0.1, 1} at (0.3, 1), then kappa in {0.1 .. 3} x lambda in {1, 3} at
+# (3, 3), with kappa = 1 within noise of kappa = 3 and lambda = 3 far ahead of
+# lambda = 1.  This grid brackets (3, 3) from both sides in kappa and extends
+# lambda by two factors of ~3.
+KAPPAS = (0.3, 1.0, 3.0)
+LAMS = (3.0, 10.0, 30.0)
 
 
 def proxy_rank(scores: dict, reference: dict, names: list[str], population: list[str]) -> dict[str, float]:
@@ -70,7 +70,10 @@ def main() -> None:
         paths.append(str(d / "submission.json"))
         configs[name] = cfg
     scores_path = OUT / "scores_train_grid.json"
-    cmd = [sys.executable, str(ROOT / "eval" / "train" / "evaluate.py"), "--scores", str(scores_path), "--summary", str(OUT / "summary_train_grid.json")]
+    # the grid points share one code path, so the independence audit (run on the
+    # chosen config by every official evaluation) is skipped here to save time
+    cmd = [sys.executable, str(ROOT / "eval" / "train" / "evaluate.py"), "--scores", str(scores_path),
+           "--summary", str(OUT / "summary_train_grid.json"), "--audit-per-task", "0"]
     for p in paths:
         cmd += ["--submission", p]
     if args.max_tasks:

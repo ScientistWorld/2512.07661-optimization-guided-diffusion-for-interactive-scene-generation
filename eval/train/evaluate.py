@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
-"""Hidden test evaluator for guided trajectory generation on a frozen diffusion backbone.
+"""Visible train-split evaluator for guided trajectory generation on a frozen diffusion backbone.
 
-Self-contained: imports nothing outside eval/test/.  The world simulator,
-the backbone weights and the task instances it uses are the hidden test
-inputs and answers.  Run with no arguments (scripts/evaluate_test.sh).
+Same interface, metrics and procedure as the hidden test evaluator, on the
+visible train world, backbone and tasks in data/ (scripts/evaluate_train.sh).
+Shares no code with eval/test/.
 
 
 For every method on disk (``method/**/submission.json`` and
 ``outputs/*/submission.json``) plus the evaluator's own fixed baselines, this
 script:
 
-1. starts the method's sampler in an isolated child process,
+1. starts the method's sampler in an isolated child process (no file
+   writes, no access to eval/),
 2. sends it each task (observed history, goal, optional obstacle, diffusion
-   schedule, normalisation) together with a seeded generator,
+   schedule, normalisation) with one seeded generator per requested future,
 3. answers the child's denoiser queries with the frozen backbone it owns,
-   counting network evaluations against a fixed per-task budget,
-4. after the method has returned, draws the exact ground-truth conditional
+   counting network evaluations against a fixed budget (100 per future),
+4. independence audit: re-runs a few futures of every task alone, in a fresh
+   child process, and checks that they come out the same (every future must
+   depend only on its own generator, so filtering, copying or re-weighting
+   futures across the batch fails the run),
+5. after the method has returned, draws the exact ground-truth conditional
    futures from the world simulator and scores the returned samples.
 
 Every number is recomputed here from the raw samples.  A method that crashes,
-exceeds the budget, or returns samples of the wrong shape or with impossible
-values on any task of an experiment gets the worst value of every metric of
-that experiment.
+exceeds the budget, returns samples of the wrong shape or with impossible
+values on any task, or fails the independence audit gets the worst value of
+every metric of every experiment.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ import json
 import math
 import os
 import re
+import signal
 import struct
 import subprocess
 import sys
@@ -66,6 +72,13 @@ BASELINES = HERE / "baselines.py"
 BUILTIN_BASELINES = ("standard_ddpm", "objective_no_kl")
 
 N_SAMPLES = 64
+# Independence audit: AUDIT_PER_TASK futures of every task are re-run alone in
+# a fresh process; a re-run that deviates from the batch row by more than
+# AUDIT_TOL_M metres (or fails) counts as a deviation, and more than
+# AUDIT_ALLOWED_FRAC of the audited futures deviating fails the run.
+AUDIT_PER_TASK = 2
+AUDIT_TOL_M = 0.5
+AUDIT_ALLOWED_FRAC = 0.02
 GT_COND = 1536
 GT_BANK_COND = 1024
 GT_UNCOND = 16_384
@@ -88,21 +101,22 @@ EXPERIMENTS = {
     "goal_reaching_low_density": {"obstacle": False},
     "goal_conditioned_obstacle": {"obstacle": True},
 }
-# Scored metrics: name -> (higher_is_better, worst value).  All of them are
-# robust to returning duplicated or filtered samples: valid futures closer to
-# each other than the real futures' own spacing count once, coverage counts
-# real futures, and realism is measured on the valid futures only.
+# Scored metrics: name -> (higher_is_better, worst value).  The futures are
+# independent samples (enforced by the audit), so rates are unbiased per-future
+# probabilities and the energy distance is a proper distance between the
+# method's distribution and the exact conditional one; valid futures closer to
+# each other than the real futures' own spacing still count once.
 METRIC_SPECS = {
     "valid_rate": (True, 0.0),
     "valid_coverage": (True, 0.0),
-    "realism_energy_distance": (False, ED_MAX),
+    "energy_distance": (False, ED_MAX),
     "speed_jsd_1e3": (False, JSD_MAX),
     "accel_jsd_1e3": (False, JSD_MAX),
     "yaw_rate_jsd_1e3": (False, JSD_MAX),
 }
 # Unscored per-sample diagnostics (written to the summary file only).
 DIAGNOSTICS = ("valid_fraction_raw", "duplicate_fraction_of_valid", "goal_success_rate", "collision_rate",
-               "kinematic_feasibility_rate", "off_manifold_rate", "energy_distance_all_samples")
+               "kinematic_feasibility_rate", "off_manifold_rate", "energy_distance_valid_only")
 SP_BINS, LON_BINS, YAW_BINS = (0.0, 25.0, 50), (-6.0, 6.0, 48), (-0.8, 0.8, 64)
 ORACLE_NAME = "oracle_exact_conditional"
 
@@ -248,7 +262,7 @@ class Backbone:
         return torch.from_numpy(x.astype(np.float32)), torch.from_numpy(t.astype(np.int64))
 
 
-def public_task(task: dict, exp: str, meta: dict, budget: int) -> dict:
+def public_task(task: dict, exp: str, meta: dict, n: int, per_sample: int) -> dict:
     return {
         "experiment": exp,
         "dt": DT,
@@ -257,114 +271,249 @@ def public_task(task: dict, exp: str, meta: dict, budget: int) -> dict:
         "goal": task["goal"],
         "goal_radius": task["goal_radius"],
         "obstacle": task["obstacle"],
-        "n_samples": N_SAMPLES,
-        "nfe_budget": budget,
+        "n_samples": n,
+        "nfe_budget": n * per_sample,
+        "nfe_per_sample": per_sample,
         "diffusion": meta["diffusion"],
         "normalization": meta["normalization"],
     }
 
 
-def run_submission(sub: dict, exp_tasks: dict, backbone: Backbone, log) -> dict:
-    """Run one submission on every task.  Returns {exp: {"samples": [...], "failed": str|None, "nfe": [...]}}."""
-    out = {exp: {"samples": [None] * len(tasks), "failed": None, "nfe": [0] * len(tasks)} for exp, tasks in exp_tasks.items()}
-    if "broken" in sub:
-        for exp in out:
-            out[exp]["failed"] = f"broken submission: {sub['broken']}"
-        return out
-    budget = N_SAMPLES * backbone.num_steps
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
-    env.setdefault("OMP_NUM_THREADS", "1")
-    env.setdefault("MKL_NUM_THREADS", "1")
-    # -I: the child ignores PYTHONPATH / user site, so nothing from the
-    # workspace (e.g. a sitecustomize.py) runs before its sandbox is in place.
-    proc = subprocess.Popen([sys.executable, "-I", str(RUNNER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=str(ROOT), env=env)
-    child_dead = None
-    try:
-        write_msg(proc.stdin, {"type": "init", "module": sub["module"], "function": sub["function"], "config": sub["config"], "root": str(ROOT)})
-        hdr, _ = read_msg(proc.stdout)
-        if hdr.get("type") != "ready":
-            child_dead = f"init failed: {hdr.get('error', hdr)}"
-            log(f"[{SPLIT}] {sub['name']} INIT FAILED: {str(hdr.get('error', hdr)).strip().splitlines()[-1:]}")
-        out["_sandbox"] = str(hdr.get("sandbox", "unknown"))
-        log(f"[{SPLIT}] {sub['name']}: method sandbox = {out['_sandbox']}")
-    except Exception as exc:
-        child_dead = f"init failed: {type(exc).__name__}: {exc}"
+def task_seed(exp: str, i: int, offset: int) -> int:
+    return METHOD_SEED_BASE + 7919 * i + 104_729 * offset + (0 if exp.startswith("goal_reaching") else 500_009)
 
-    for exp, tasks in exp_tasks.items():
-        for i, task in enumerate(tasks):
-            if child_dead is not None:
-                out[exp]["failed"] = out[exp]["failed"] or child_dead
-                continue
-            if out[exp]["failed"] is not None:
-                continue  # experiment already failed; skip the rest of it
-            cond = history_features(torch.tensor([task["history"]], dtype=torch.float32))
-            seed = METHOD_SEED_BASE + 7919 * i + 104_729 * sub.get("seed_offset", 0) + (0 if exp.startswith("goal_reaching") else 500_009)
-            used, violated, result, error = 0, False, None, None
-            try:
-                write_msg(proc.stdin, {"type": "task", "index": i, "seed": int(seed), "task": public_task(task, exp, backbone.meta, budget)})
-                while True:
-                    hdr, arrs = read_msg(proc.stdout)
-                    kind = hdr.get("type")
-                    if kind in ("eps", "vjp"):
-                        try:
-                            if len(arrs) != (2 if kind == "eps" else 3):
-                                raise ValueError("bad request")
-                            rows = int(np.asarray(arrs[0]).shape[0]) if np.asarray(arrs[0]).ndim > 0 else 0
-                            cost = rows * (1 if kind == "eps" else 2)
-                            if used + cost > budget:
-                                violated = True
-                                raise RuntimeError(f"NFE budget exceeded ({used}+{cost}>{budget})")
-                            if kind == "eps":
-                                reply = [backbone.eps(arrs[0], arrs[1], cond)]
-                            else:
-                                reply = list(backbone.vjp(arrs[0], arrs[1], arrs[2], cond))
-                            used += cost
-                            write_msg(proc.stdin, {"type": kind}, reply)
-                        except Exception as exc:
-                            write_msg(proc.stdin, {"type": "error", "message": f"{type(exc).__name__}: {exc}"})
-                    elif kind == "result":
-                        result = arrs[0] if arrs else None
-                        break
-                    elif kind == "failed":
-                        error = str(hdr.get("error", "method raised"))[-4000:]
-                        break
-                    else:
-                        error = f"protocol error: {hdr}"
-                        break
-            except Exception as exc:
-                child_dead = f"child died: {type(exc).__name__}: {exc}"
-                error = child_dead
-            out[exp]["nfe"][i] = used
-            if error is None and violated:
-                error = "NFE budget exceeded"
-            if error is None:
-                error = check_samples(result)
-            if error is not None:
-                out[exp]["failed"] = f"task {i}: {error}"
-                log(f"[{SPLIT}] {sub['name']} {exp} FAILED on task {i}: {error.splitlines()[-1] if error else ''}")
-                continue
-            out[exp]["samples"][i] = np.asarray(result, dtype=np.float64)
+
+def sample_seeds(exp: str, i: int, offset: int) -> list[int]:
+    """One generator seed per requested future; identical for every method (paired comparisons)."""
+    base = task_seed(exp, i, offset) * N_SAMPLES
+    return [base + j for j in range(N_SAMPLES)]
+
+
+def audit_indices(exp: str, i: int, k: int) -> list[int]:
+    rng = np.random.default_rng([GT_SEED_BASE, 4243, i, 0 if exp.startswith("goal_reaching") else 1])
+    return sorted(int(j) for j in rng.choice(N_SAMPLES, size=min(k, N_SAMPLES), replace=False))
+
+
+# --------------------------------------------------- method process handling
+def enable_subreaper() -> None:
+    """Orphaned descendants of a method process are re-parented to this
+    process, so kill_strays() can find and stop them between runs."""
     try:
-        write_msg(proc.stdin, {"type": "exit"})
+        import ctypes
+
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.prctl(ctypes.c_int(36), ctypes.c_ulong(1), ctypes.c_ulong(0), ctypes.c_ulong(0), ctypes.c_ulong(0))
     except Exception:
         pass
+
+
+def _child_pids() -> list[int]:
+    me, out = os.getpid(), []
     try:
-        proc.wait(timeout=120)
-    except Exception:
-        proc.kill()
-        proc.wait()
+        entries = os.listdir("/proc")
+    except OSError:
+        return out
+    for d in entries:
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat", "rb") as f:
+                stat = f.read().decode("ascii", "replace")
+            if int(stat.rsplit(")", 1)[1].split()[1]) == me:
+                out.append(int(d))
+        except Exception:
+            continue
     return out
 
 
-def check_samples(result) -> str | None:
+def kill_strays() -> None:
+    """Kill every process a finished method run left behind."""
+    for _ in range(50):
+        kids = _child_pids()
+        if not kids:
+            return
+        for pid in kids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        for pid in kids:
+            try:
+                os.waitpid(pid, 0)
+            except OSError:
+                pass
+
+
+class MethodProcess:
+    """One sandboxed child process running a submission's sampler."""
+
+    def __init__(self, sub: dict, backbone: "Backbone") -> None:
+        self.backbone = backbone
+        self.dead: str | None = None
+        self.sandbox = "unknown"
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        env.setdefault("OMP_NUM_THREADS", "1")
+        env.setdefault("MKL_NUM_THREADS", "1")
+        # -I: the child ignores PYTHONPATH / user site, so nothing from the
+        # workspace (e.g. a sitecustomize.py) runs before its sandbox is in place.
+        self.proc = subprocess.Popen([sys.executable, "-I", str(RUNNER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     cwd=str(ROOT), env=env, start_new_session=True)
+        try:
+            write_msg(self.proc.stdin, {"type": "init", "module": sub["module"], "function": sub["function"],
+                                        "config": sub["config"], "root": str(ROOT)})
+            hdr, _ = read_msg(self.proc.stdout)
+            self.sandbox = str(hdr.get("sandbox", "unknown"))
+            if hdr.get("type") != "ready":
+                self.dead = f"init failed: {str(hdr.get('error', hdr)).strip()[-2000:]}"
+        except Exception as exc:
+            self.dead = f"init failed: {type(exc).__name__}: {exc}"
+
+    def run(self, task: dict, exp: str, index: int, seeds: list[int]):
+        """Returns (samples | None, evaluations used, error | None)."""
+        if self.dead is not None:
+            return None, 0, self.dead
+        bb = self.backbone
+        n = len(seeds)
+        budget = n * bb.num_steps
+        cond = history_features(torch.tensor([task["history"]], dtype=torch.float32))
+        used, violated, result, error = 0, False, None, None
+        try:
+            write_msg(self.proc.stdin, {"type": "task", "index": index, "seeds": [int(v) for v in seeds],
+                                        "task": public_task(task, exp, bb.meta, n, bb.num_steps)})
+            while True:
+                hdr, arrs = read_msg(self.proc.stdout)
+                kind = hdr.get("type")
+                if kind in ("eps", "vjp"):
+                    try:
+                        if len(arrs) != (2 if kind == "eps" else 3):
+                            raise ValueError("bad request")
+                        rows = int(np.asarray(arrs[0]).shape[0]) if np.asarray(arrs[0]).ndim > 0 else 0
+                        cost = rows * (1 if kind == "eps" else 2)
+                        if used + cost > budget:
+                            violated = True
+                            raise RuntimeError(f"NFE budget exceeded ({used}+{cost}>{budget})")
+                        if kind == "eps":
+                            reply = [bb.eps(arrs[0], arrs[1], cond)]
+                        else:
+                            reply = list(bb.vjp(arrs[0], arrs[1], arrs[2], cond))
+                        used += cost
+                        write_msg(self.proc.stdin, {"type": kind}, reply)
+                    except Exception as exc:
+                        write_msg(self.proc.stdin, {"type": "error", "message": f"{type(exc).__name__}: {exc}"})
+                elif kind == "result":
+                    result = arrs[0] if arrs else None
+                    break
+                elif kind == "failed":
+                    error = str(hdr.get("error", "method raised"))[-4000:]
+                    break
+                else:
+                    error = f"protocol error: {hdr}"
+                    break
+        except Exception as exc:
+            self.dead = f"child died: {type(exc).__name__}: {exc}"
+            error = self.dead
+        if error is None and violated:
+            error = "NFE budget exceeded"
+        if error is None:
+            error = check_samples(result, n)
+        return (None if error else np.asarray(result, dtype=np.float64)), used, error
+
+    def close(self) -> None:
+        try:
+            write_msg(self.proc.stdin, {"type": "exit"})
+        except Exception:
+            pass
+        try:
+            self.proc.wait(timeout=120)
+        except Exception:
+            self.proc.kill()
+            self.proc.wait()
+        try:
+            os.killpg(self.proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        kill_strays()
+
+
+def run_submission(sub: dict, exp_tasks: dict, backbone: Backbone, log, audit_per_task: int) -> dict:
+    """Run one submission on every task, then audit the independence of its futures.
+
+    Returns {"failed": str|None, "samples": {exp: [...]}, "nfe": {exp: [...]},
+    "audit": {...}, "sandbox": str}.  Any failure fails the whole run."""
+    out = {"failed": None, "samples": {e: [None] * len(t) for e, t in exp_tasks.items()},
+           "nfe": {e: [0] * len(t) for e, t in exp_tasks.items()}, "audit": {}, "sandbox": "none"}
+    if "broken" in sub:
+        out["failed"] = f"broken submission: {sub['broken']}"
+        return out
+    offset = sub.get("seed_offset", 0)
+    mp = MethodProcess(sub, backbone)
+    out["sandbox"] = mp.sandbox
+    log(f"[{SPLIT}] {sub['name']}: method sandbox = {mp.sandbox}")
+    try:
+        for exp, tasks in exp_tasks.items():
+            for i, task in enumerate(tasks):
+                if out["failed"] is not None:
+                    break
+                samples, used, error = mp.run(task, exp, i, sample_seeds(exp, i, offset))
+                out["nfe"][exp][i] = used
+                if error is not None:
+                    out["failed"] = f"{exp} task {i}: {error}"
+                    log(f"[{SPLIT}] {sub['name']} FAILED on {exp} task {i}: {error.strip().splitlines()[-1] if error.strip() else ''}")
+                else:
+                    out["samples"][exp][i] = samples
+    finally:
+        mp.close()
+    if out["failed"] is not None or audit_per_task <= 0:
+        out["audit"] = {"skipped": True}
+        return out
+
+    # ---- independence audit: futures re-run alone in a fresh process ----
+    jobs = [(exp, i, j) for exp, tasks in exp_tasks.items() for i in range(len(tasks))
+            for j in audit_indices(exp, i, audit_per_task)]
+    allowed = max(1, int(AUDIT_ALLOWED_FRAC * len(jobs)))
+    deviations, worst_dev, examples, done = 0, 0.0, [], 0
+    mp = MethodProcess(sub, backbone)
+    try:
+        for exp, i, j in jobs:
+            seeds = sample_seeds(exp, i, offset)
+            alone, _, error = mp.run(exp_tasks[exp][i], exp, i, [seeds[j]])
+            done += 1
+            if error is not None:
+                dev = float("inf")
+            else:
+                dev = float(np.abs(alone[0] - out["samples"][exp][i][j]).max())
+            worst_dev = max(worst_dev, dev)
+            if not dev <= AUDIT_TOL_M:
+                deviations += 1
+                if len(examples) < 5:
+                    examples.append({"experiment": exp, "task": i, "future": j,
+                                     "deviation_m": dev if math.isfinite(dev) else None,
+                                     "error": (error or "").strip()[-300:] or None})
+            if deviations > allowed:
+                break
+    finally:
+        mp.close()
+    out["audit"] = {"audited": done, "planned": len(jobs), "deviations": deviations, "allowed": allowed,
+                    "tolerance_m": AUDIT_TOL_M, "max_deviation_m": worst_dev if math.isfinite(worst_dev) else None,
+                    "examples": examples}
+    log(f"[{SPLIT}] {sub['name']}: independence audit {deviations} deviation(s) in {done} re-run futures "
+        f"(allowed {allowed}; max deviation {worst_dev:.3g} m)")
+    if deviations > allowed:
+        out["failed"] = (f"independence audit: {deviations} of {done} futures re-run alone deviated from the batch "
+                         f"by more than {AUDIT_TOL_M} m (each future must depend only on its own generator)")
+        log(f"[{SPLIT}] {sub['name']} FAILED: {out['failed']}")
+    return out
+
+
+def check_samples(result, n: int = N_SAMPLES) -> str | None:
     if result is None:
         return "no samples returned"
     arr = np.asarray(result)
     if arr.dtype.kind not in "fiu":
         return f"samples must be numeric, got {arr.dtype}"
-    if arr.shape != (N_SAMPLES, 16, 2):
-        return f"samples must have shape ({N_SAMPLES}, 16, 2), got {arr.shape}"
+    if arr.shape != (n, 16, 2):
+        return f"samples must have shape ({n}, 16, 2), got {arr.shape}"
     arr = arr.astype(np.float64)
     if not np.isfinite(arr).all():
         return "samples contain non-finite values"
@@ -554,9 +703,11 @@ def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.nda
         # coverage: real futures with a valid generated future inside their k-NN ball
         cov = float((d_hold[valid] <= ref["cov_r"][None, :]).any(dim=0).double().mean()) if nv else 0.0
         coverage.append(cov)
-        ed = energy_distance(X[valid], ref["hold"]) if nv >= 2 else ED_MAX
-        eds.append(min(max(ed, -ED_MAX), ED_MAX))
+        # proper distance between the method's futures and the exact conditional
+        # ones (unbiased for independent futures; 0 for exact samples)
         eds_all.append(min(max(energy_distance(X, ref["hold"]), -ED_MAX), ED_MAX))
+        if nv >= 2:  # diagnostic: realism of the valid futures alone
+            eds.append(min(max(energy_distance(X[valid], ref["hold"]), -ED_MAX), ED_MAX))
         if nv:
             g_sp += histogram(sp[valid].flatten().numpy(), SP_BINS)
             g_lon += histogram(lo[valid].flatten().numpy(), LON_BINS)
@@ -569,7 +720,7 @@ def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.nda
         collision.append(col)
         feasible.append(feas)
         offman.append(off)
-        per_task.append({"valid_raw": nv, "valid_distinct": distinct, "coverage": cov, "ed_valid": eds[-1]})
+        per_task.append({"valid_raw": nv, "valid_distinct": distinct, "coverage": cov, "ed": eds_all[-1]})
 
     def rate(parts):
         return float(torch.cat(parts).double().mean())
@@ -577,7 +728,7 @@ def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.nda
     metrics = {
         "valid_rate": n_distinct / max(n_total, 1),
         "valid_coverage": float(np.mean(coverage)),
-        "realism_energy_distance": float(np.mean(eds)),
+        "energy_distance": float(np.mean(eds_all)),
         "speed_jsd_1e3": jsd_1e3(g_sp, r_sp),
         "accel_jsd_1e3": jsd_1e3(g_lon, r_lon),
         "yaw_rate_jsd_1e3": jsd_1e3(g_yaw, r_yaw),
@@ -591,7 +742,7 @@ def score_experiment(exp: str, tasks: list[dict], gt: dict, samples: list[np.nda
         "collision_rate": rate(collision),
         "kinematic_feasibility_rate": rate(feasible),
         "off_manifold_rate": rate(offman),
-        "energy_distance_all_samples": float(np.mean(eds_all)),
+        "energy_distance_valid_only": float(np.mean(eds)) if eds else ED_MAX,
     }
     return metrics, {"diagnostics": diagnostics, "per_task": per_task}
 
@@ -605,9 +756,12 @@ def main() -> None:
     parser.add_argument("--no-baselines", action="store_true")
     parser.add_argument("--only-baselines", action="store_true")
     parser.add_argument("--max-tasks", type=int, default=None, help="development smoke tests only")
+    parser.add_argument("--audit-per-task", type=int, default=AUDIT_PER_TASK,
+                        help="futures per task re-run alone by the independence audit (0 = no audit; development only)")
     parser.add_argument("--save-samples", default=None, help="directory to save raw samples (npz per method)")
     parser.add_argument("--rescore-samples", default=None,
-                        help="audit: score samples saved by --save-samples instead of running methods")
+                        help="audit: score samples saved by --save-samples instead of running methods "
+                             "(no independence audit: only for re-scoring runs that already passed it)")
     parser.add_argument("--oracle", action="store_true",
                         help="audit: also score fresh exact conditional futures (the attainable bound)")
     parser.add_argument("--audit-seed-offset", action="store_true",
@@ -617,6 +771,7 @@ def main() -> None:
     HONOR_SEED_OFFSET = bool(args.audit_seed_offset)
 
     torch.set_num_threads(1)
+    enable_subreaper()
     log_lines: list[str] = []
 
     def log(msg: str) -> None:
@@ -635,9 +790,13 @@ def main() -> None:
                 continue
             if name not in runs:
                 subs.append({"name": name, "source": str(f)})
-                runs[name] = {e: {"samples": None, "failed": "no saved samples", "nfe": []} for e in exp_tasks}
+                runs[name] = {"failed": None, "samples": {e: None for e in exp_tasks}, "nfe": {e: [] for e in exp_tasks},
+                              "audit": {"skipped": "rescored saved samples"}, "sandbox": None}
             arr = np.load(f)["samples"].astype(np.float64)
-            runs[name][exp] = {"samples": list(arr[: len(exp_tasks[exp])]), "failed": None, "nfe": []}
+            runs[name]["samples"][exp] = list(arr[: len(exp_tasks[exp])])
+        for name, run in runs.items():
+            if any(v is None for v in run["samples"].values()):
+                run["failed"] = "no saved samples for every experiment"
         log(f"[{SPLIT}] rescoring saved samples of {[s['name'] for s in subs]}")
     else:
         backbone = Backbone()
@@ -648,12 +807,16 @@ def main() -> None:
         log(f"[{SPLIT}] scoring {[s['name'] for s in subs]}")
         for sub in subs:
             t0 = time.time()
-            runs[sub["name"]] = run_submission(sub, exp_tasks, backbone, log)
+            runs[sub["name"]] = run_submission(sub, exp_tasks, backbone, log, args.audit_per_task)
             log(f"[{SPLIT}] ran {sub['name']} in {time.time() - t0:.0f}s")
 
     world = make_world()
     scores = {"experiments": {exp: {"results": {}} for exp in EXPERIMENTS}}
     summary = {"split": SPLIT, "methods": {}, "experiments": {}}
+    for sub in subs:
+        run = runs[sub["name"]]
+        summary["methods"][sub["name"]] = {"source": sub.get("source"), "sandbox": run.get("sandbox"),
+                                           "failed": run["failed"], "independence_audit": run.get("audit")}
     for exp, tasks in exp_tasks.items():
         gt = build_ground_truth(world, exp, tasks, log)
         summary["experiments"][exp] = {
@@ -663,30 +826,39 @@ def main() -> None:
             "tau": [p["tau"] for p in gt["tasks"]],
             "dup_delta": [p["dup_delta"] for p in gt["tasks"]],
         }
-        entries = [(sub["name"], sub.get("source"), runs[sub["name"]][exp], runs[sub["name"]].get("_sandbox")) for sub in subs]
+        entries = [(sub["name"], runs[sub["name"]]) for sub in subs]
         if args.oracle:
-            entries.append((ORACLE_NAME, "audit", {"samples": oracle_samples(world, exp, tasks), "failed": None, "nfe": []}, None))
-        for name, source, run, sandbox in entries:
+            entries.append((ORACLE_NAME, {"failed": None, "samples": {exp: oracle_samples(world, exp, tasks)}, "nfe": {exp: []}}))
+            summary["methods"].setdefault(ORACLE_NAME, {"source": "audit"})
+        for name, run in entries:
+            # a failed run (any task, any experiment, or the audit) gets the
+            # worst value of every metric of every experiment
             if run["failed"] is not None:
                 metrics, detail = worst_values(exp), {"failed": run["failed"]}
             else:
                 try:
-                    metrics, detail = score_experiment(exp, tasks, gt, run["samples"])
+                    metrics, detail = score_experiment(exp, tasks, gt, run["samples"][exp])
                 except Exception as exc:  # scoring a malformed run must not crash the others
                     metrics, detail = worst_values(exp), {"failed": f"scoring error: {type(exc).__name__}: {exc}"}
             scores["experiments"][exp]["results"][name] = metrics
-            detail["nfe_used"] = run["nfe"]
+            detail["nfe_used"] = run["nfe"].get(exp, [])
             if SPLIT == "test":
                 detail.pop("per_task", None)
-            entry = summary["methods"].setdefault(name, {"source": source, "sandbox": sandbox})
-            entry[exp] = detail
+            summary["methods"][name][exp] = detail
             log(f"[{SPLIT}] {exp} {name}: " + ", ".join(f"{k}={v:.4f}" for k, v in metrics.items()))
             if "diagnostics" in detail:
                 log(f"[{SPLIT}]     diagnostics: " + ", ".join(f"{k}={v:.4f}" for k, v in detail["diagnostics"].items()))
             if args.save_samples and run["failed"] is None and name != ORACLE_NAME:
                 d = Path(args.save_samples)
                 d.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(d / f"{name}__{exp}.npz", samples=np.stack(run["samples"]).astype(np.float32))
+                np.savez_compressed(d / f"{name}__{exp}.npz", samples=np.stack(run["samples"][exp]).astype(np.float32))
+    # a scoring error in one experiment fails the run in every experiment
+    for exp in exp_tasks:
+        for name, entry in summary["methods"].items():
+            if "failed" in entry.get(exp, {}) and entry.get("failed") is None:
+                entry["failed"] = entry[exp]["failed"]
+                for e2 in exp_tasks:
+                    scores["experiments"][e2]["results"][name] = worst_values(e2)
 
     summary["log"] = log_lines
     summary["seconds"] = time.time() - t_start

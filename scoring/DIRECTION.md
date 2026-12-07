@@ -1,17 +1,31 @@
 # Research Direction
 
-## Research Problem
+## Research problem
 
-This benchmark studies controlled generation under a fixed multimodal distribution. The goal is to satisfy an external preference while preserving diversity and distributional validity.
+Training-free control of a pretrained diffusion generator: make its samples
+satisfy constraints imposed at generation time (a rare goal, an obstacle)
+while keeping them distributed like real data, under a fixed budget of model
+evaluations per sample.  The ideal sampler returns independent exact samples
+of the real distribution conditioned on the constraints.
 
-## In Scope
+## In scope
 
-In-bounds work includes new sampling strategies, conditioning schemes, optimization procedures, regularizers, or model variants that produce the required artifact format and are evaluated on the fixed targets.
+New guidance or correction schemes inside the reverse process, better
+objectives or constraint handling, schedules for how strongly to steer at
+each noise level, use of the denoiser's Jacobian (`denoiser.vjp`), within-
+future search or restarts that stay inside the per-future budget, and
+anything else that turns backbone queries into better constrained samples
+for each future independently.
 
-## Out of Scope
+## Out of scope
 
-Changing the data distribution, moving the target locations, hardcoding samples, modifying metric definitions, or optimizing only for target distance while ignoring distributional constraints is out of scope.
+Retraining or replacing the backbone, using the visible train world or
+backbone as a stand-in for the test backbone, hand-written trajectories,
+interactions between the futures of a batch (filtering, copying, resampling),
+and any change to tasks, budgets, seeds or metrics.
 
-## Expansion Path
+## Where the reference falls short
 
-The paper's full traffic-scene setting remains a future expansion target. A valid expansion should keep benefit metrics and constraint metrics together so that improved control or risk generation cannot be achieved by sacrificing physical plausibility.
+The reference returns a valid future only about a quarter of the time, and
+exact conditional samples reach about 0.94; its realism metrics are also far
+from those of exact samples.  There is large headroom on every scored metric.

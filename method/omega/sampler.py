@@ -28,7 +28,9 @@ iteration is the exact argmax.
 
 kappa_t and lambda_t are held constant over steps (the paper indexes them by
 t without giving a schedule); the trust radius still scales with
-sigma_t / A_t as in Eq. A6.  The paper's two-phase Warmup / Rolling-Zero
+sigma_t / A_t as in Eq. A6.  Every future is an independent reverse chain
+driven only by its own generator (the evaluator's sampler contract), as in
+the paper, where each scene is sampled on its own.  The paper's two-phase Warmup / Rolling-Zero
 schedule is not used: the frozen backbone is trained with one noise level for
 the whole future, so every step is a full-horizon (Warmup-style) step.
 """
@@ -237,8 +239,8 @@ class Guide:
                 better = val > best_val
                 best = torch.where(better[:, None], cand, best)
                 best_val = torch.where(better, val, best_val)
-                if float((cand - cur).abs().max()) < 1e-7:
-                    break
+                # a fixed number of iterations (no batch-wide early stop), so a
+                # future's anchor does not depend on the other futures in the batch
                 cur = cand
         return (U0 + best).view_as(x0).to(x0.dtype)
 
@@ -249,22 +251,28 @@ def omega_anchor(x0, a_t, s_t, task, mean, std, cfg, guide: Guide | None = None)
     return guide.anchor(x0, a_t, s_t)
 
 
-def sample(task: dict, denoiser, n_samples: int, generator: torch.Generator, config: dict):
+def noise(generators) -> torch.Tensor:
+    """One standard-normal [16, 2] draw per future, each from its own generator."""
+    return torch.stack([torch.randn(16, 2, generator=g) for g in generators])
+
+
+def sample(task: dict, denoiser, generators: list, config: dict):
+    """OMEGA sampling: one independent re-anchored reverse chain per generator."""
     cfg = {**DEFAULTS, **(config or {})}
     abar = torch.tensor(task["diffusion"]["alphas_cumprod"], dtype=torch.float32)
     mean = torch.tensor(task["normalization"]["mean"], dtype=torch.float32)
     std = torch.tensor(task["normalization"]["std"], dtype=torch.float32)
     steps = int(task["diffusion"]["num_steps"])
-    n = n_samples
+    n = len(generators)
     guide = Guide(task, mean, std, cfg)
 
-    x = torch.randn(n, 16, 2, generator=generator)
+    x = noise(generators)
     for i in reversed(range(steps)):
         eps = denoiser(x, torch.full((n,), i, dtype=torch.long))
         ab = float(abar[i])
         x0 = ((x - math.sqrt(1.0 - ab) * eps) / math.sqrt(ab)).clamp(-cfg["clip_x0"], cfg["clip_x0"])
         a_t, c_t, s_t = coefficients(abar, i)
         x0_hat = guide.anchor(x0, a_t, s_t)
-        z = torch.randn(n, 16, 2, generator=generator) if i > 0 else torch.zeros(n, 16, 2)
+        z = noise(generators) if i > 0 else torch.zeros(n, 16, 2)
         x = a_t * x0_hat + c_t * x + s_t * z
     return x * std + mean

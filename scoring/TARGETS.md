@@ -1,25 +1,41 @@
 # Evaluation Targets
 
-## appendix_toy_manifold_guidance
+Both targets are scored by `scripts/evaluate_test.sh` (hidden test, no
+arguments) into `scoring/scores_test.json`, and on the visible split by
+`scripts/evaluate_train.sh` into `scoring/scores_train.json`.  Every method
+on disk is scored together with two fixed baselines (`standard_ddpm`,
+`objective_no_kl`).
 
-This target evaluates preference satisfaction under a fixed five-mode two-dimensional data distribution.
+## goal_reaching_low_density
 
-- **Primary metric**: `guidance_distance` (lower is better).
-- **Benefit metric**: `guidance_distance`, measuring movement toward the requested point.
-- **Constraint metrics**: `nearest_mode_distance`, `mode_jsd`, and `off_manifold_rate` (lower is better), plus `mode_coverage` and `mode_entropy` (higher is better).
-- **Methods compared**: every sample set present in the generated artifact. Existing reproduced runs use the method keys already present in `scoring/scores.json`.
-- **How to run**: `bash scripts/reproduce.sh`, then `python validate.py --compare`.
+- **Primary (benefit) metric**: `valid_rate` (higher is better).
+- **Constraint metrics**: `valid_coverage` (higher), `energy_distance`
+  (lower), `speed_jsd_1e3`, `accel_jsd_1e3`, `yaw_rate_jsd_1e3` (lower).
+- **Claim reproduced**: guidance with a bounded divergence from the model's
+  own reverse kernel raises the valid rate far above unguided sampling and
+  above unbounded objective-only guidance, while the returned futures stay
+  closer to the exact conditional distribution than either.
 
-## appendix_toy_manifold_guidance_left
+## goal_conditioned_obstacle
 
-This target repeats the same controlled evaluation with the requested point mirrored to a different low-density region.
+- **Primary (benefit) metric**: `valid_rate` (higher is better).
+- **Constraint metrics**: as above.
+- **Claim reproduced**: the same ordering with an obstacle to avoid (paper
+  Tables 1-2: valid rate up, realism preserved, collisions down).
 
-- **Primary metric**: `guidance_distance` (lower is better).
-- **Benefit metric**: `guidance_distance`, measuring movement toward the mirrored requested point.
-- **Constraint metrics**: `nearest_mode_distance`, `mode_jsd`, and `off_manifold_rate` (lower is better), plus `mode_coverage` and `mode_entropy` (higher is better).
-- **Methods compared**: every sample set present in the generated artifact, using the same artifact interface as the first target.
-- **How to run**: `bash scripts/reproduce.sh`, then `python validate.py --compare`.
+## Ablation targets (fixed baselines on every run)
 
-## Success Pattern
+- `standard_ddpm`: unguided sampling; ignores the constraint (valid rate near
+  0, energy distance near its worst).
+- `objective_no_kl`: objective-only correction without the divergence bound;
+  reaches the goal but leaves the data manifold (valid rate near 0).
 
-A strong result improves distance to the requested point while preserving valid-mode proximity, broad mode coverage, high assignment entropy, low mode-frequency divergence, and low off-manifold rate. A result that reaches the target by collapsing modes or leaving the valid distribution should score poorly on the constraint metrics.
+## Success pattern
+
+A better method returns more valid futures per requested future while its
+futures stay diverse and distributed like the real conditional futures:
+higher `valid_rate` and `valid_coverage`, lower `energy_distance` and JSDs.
+The attainable bound (exact conditional samples) is about 0.94 valid rate,
+0.98 coverage and 0 energy distance; the reference sits far below it.
+Reaching the goal by distortion or collapse, or filtering and copying futures
+across the batch, does not pay (the latter fails the independence audit).

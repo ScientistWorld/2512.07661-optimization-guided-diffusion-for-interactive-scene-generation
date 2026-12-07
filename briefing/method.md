@@ -21,14 +21,21 @@ game-theoretic attacker extension (OMEGA-Adv).
 
 ## What this workspace implements
 
-`method/omega/sampler.py` implements the re-anchoring exactly as above on the
-trajectory benchmark: the anchor problem is solved in the backbone's
-normalised diffusion space by monotone projected gradient ascent (8
-iterations), with R = goal state-consistency penalty + obstacle clearance
-penalty ([g]_+^2 on points along the path) + acceleration/jerk smoothness
-including the junction with the observed history.  kappa and lambda are held
-constant over steps (the trust radius still scales with sigma_t/A_t) and are
-selected on the train split by `method/omega/tune.py`.
+`method/omega/sampler.py` implements the re-anchoring on the trajectory
+benchmark, in the backbone's normalised diffusion space where the reverse
+kernels live.  R = goal state-consistency penalty (quadratic, Eq. A7) +
+obstacle clearance penalty ([g]_+^2 on points along the path, the
+safety-circle constraint of App. C.2) + acceleration/jerk smoothness
+including the junction with the observed history.  The anchor problem is
+solved exactly rather than by a few gradient steps: the goal and smoothness
+terms are quadratic, so each step is a trust-region subproblem (eigen-
+decomposition + bisection on the ball multiplier); the obstacle term is
+handled by a fixed number of Gauss-Newton iterations of that subproblem.
+Every future is its own reverse chain driven only by its own generator, as
+in the paper, where each scene is sampled independently.  kappa and lambda
+are held constant over steps (the paper indexes them by t but gives no
+schedule; the trust radius still scales with sigma_t/A_t) and are selected
+on the train split by `method/omega/tune.py`.
 
 Departures from the paper: one vehicle instead of multi-agent scenes, a small
 residual-MLP DDPM trained on a procedural world instead of Nexus on nuPlan,

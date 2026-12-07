@@ -6,7 +6,8 @@
                     clearance, smoothness) with no bound on how far it may move
                     from the backbone's prediction.
 
-Both run through the same sampler contract as submitted methods.
+Both run through the same sampler contract as submitted methods: future i
+uses only ``generators[i]`` for its initial noise and every step's noise.
 """
 
 from __future__ import annotations
@@ -95,11 +96,17 @@ def ascend(x0: torch.Tensor, f, steps: int = 8, eta0: float = 1.0, gamma: float 
     return x.detach()
 
 
-def _run(task, denoiser, n, gen, reanchor=None):
+def _noise(generators) -> torch.Tensor:
+    """One standard-normal [16, 2] draw per future, each from its own generator."""
+    return torch.stack([torch.randn(16, 2, generator=g) for g in generators])
+
+
+def _run(task, denoiser, generators, reanchor=None):
     abar = _sched(task)
     mean, std = _norm(task)
     steps = int(task["diffusion"]["num_steps"])
-    x = torch.randn(n, 16, 2, generator=gen)
+    n = len(generators)
+    x = _noise(generators)
     for i in reversed(range(steps)):
         eps = denoiser(x, torch.full((n,), i, dtype=torch.long))
         ab = float(abar[i])
@@ -107,17 +114,17 @@ def _run(task, denoiser, n, gen, reanchor=None):
         a_t, c_t, s_t = coefficients(abar, i)
         if reanchor is not None:
             x0 = reanchor(x0, mean, std)
-        z = torch.randn(n, 16, 2, generator=gen) if i > 0 else torch.zeros(n, 16, 2)
+        z = _noise(generators) if i > 0 else torch.zeros(n, 16, 2)
         x = a_t * x0 + c_t * x + s_t * z
     return x * std + mean
 
 
-def standard_ddpm(task, denoiser, n_samples, generator, config):
-    return _run(task, denoiser, n_samples, generator)
+def standard_ddpm(task, denoiser, generators, config):
+    return _run(task, denoiser, generators)
 
 
-def objective_no_kl(task, denoiser, n_samples, generator, config):
+def objective_no_kl(task, denoiser, generators, config):
     def reanchor(x0, mean, std):
         return ascend(x0, lambda x: task_objective(task, x * std + mean))
 
-    return _run(task, denoiser, n_samples, generator, reanchor)
+    return _run(task, denoiser, generators, reanchor)

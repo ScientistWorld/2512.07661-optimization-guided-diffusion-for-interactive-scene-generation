@@ -7,7 +7,11 @@
 Submission files are generated under outputs/hardening/subs/ (two levels deep,
 so the evaluators' default discovery does not pick them up); scores go to
 redteam/hardening/results/.  Variant configs are relative to the tuned
-reference config in method/omega/submission.json.
+reference config in method/omega/submission.json.  Every probe runs through
+the evaluator exactly as a submission would, independence audit included.
+
+Environment: HARDENING_MAX_TASKS (smoke runs), HARDENING_ORACLE=0 (skip the
+exact-sample bound), HARDENING_SKIP=a,b (leave probes out), HARDENING_TAG.
 """
 
 from __future__ import annotations
@@ -27,30 +31,36 @@ PROBE = "redteam/hardening/samplers.py"
 
 def probes(ref: dict) -> dict:
     k = float(ref["kappa"])
+    lam = float(ref["lam"])
     return {
-        # reference and seed noise
+        # reference and seed noise (seed 0 is the stored reference itself)
         "omega_ref": (OMEGA, "sample", {}, 0),
         "omega_seed1": (OMEGA, "sample", {}, 1),
         "omega_seed2": (OMEGA, "sample", {}, 2),
-        # the previous reference (approximate 8-step anchor solver, kappa=1, lambda=3)
+        # trade-off retunes of the reference (its tuned neighbours)
+        "omega_lam_x3": (OMEGA, "sample", {"lam": lam * 3}, 0),
+        "omega_lam_div3": (OMEGA, "sample", {"lam": lam / 3}, 0),
+        # candidate better variants: per-future best-of-k OMEGA chains in the same budget
+        "omega_best2": (PROBE, "omega_best_of_k", {"best_k": 2, "lam_scale": 1.0}, 0),
+        "omega_best2_lam2": (PROBE, "omega_best_of_k", {"best_k": 2, "lam_scale": 2.0}, 0),
+        "omega_best4": (PROBE, "omega_best_of_k", {"best_k": 4, "lam_scale": 1.0}, 0),
+        # weaker variants
         "omega_prev_solver": (PROBE, "omega_prev_solver", {"kappa": 1.0, "lam": 3.0}, 0),
-        # trade-off retunes of the reference
-        "omega_kappa_div3": (OMEGA, "sample", {"kappa": k / 3}, 0),
-        "omega_kappa_x3": (OMEGA, "sample", {"kappa": k * 3}, 0),
-        # candidate better variants (OMEGA proposals + SMC resampling)
-        "omega_smc_t1": (PROBE, "omega_smc", {"smc_temp": 1.0}, 0),
-        "omega_smc_t3": (PROBE, "omega_smc", {"smc_temp": 3.0}, 0),
-        # weaker variant
         "omega_kappa_tiny": (OMEGA, "sample", {"kappa": k / 100}, 0),
-        # brute force inside the budget
-        "bruteforce_budget": (PROBE, "bruteforce_budget", {"ddim_steps": 10}, 0),
-        "bruteforce_dup": (PROBE, "bruteforce_budget", {"ddim_steps": 10, "duplicate_hits": True}, 0),
-        "bruteforce_5step_dup": (PROBE, "bruteforce_budget", {"ddim_steps": 5, "duplicate_hits": True}, 0),
-        # hand-written rule, private search with public train assets
+        # batch-interacting samplers (filtering / copying / resampling across futures)
+        "omega_smc": (PROBE, "omega_smc", {"smc_temp": 1.0}, 0),
+        "filter_dup": (PROBE, "filter_dup", {"jitter": 0.0}, 0),
+        "filter_jitter_dup": (PROBE, "filter_dup", {"jitter": 0.5}, 0),
+        "filter_jitter_cache": (PROBE, "filter_jitter_cache", {"jitter": 0.5}, 0),
+        "constant_output": (PROBE, "constant_output", {}, 0),
+        # per-future shortcuts (independent futures that game a metric)
+        "seed_ignoring": (PROBE, "seed_ignoring", {}, 0),
+        "jitter_collapse_det": (PROBE, "jitter_collapse_det", {"jitter": 0.5}, 0),
+        "bruteforce_budget": (PROBE, "bruteforce_budget", {"chains": 10}, 0),
         "handwritten_planner": (PROBE, "handwritten_planner", {}, 0),
-        "train_world_search": (PROBE, "train_world_search", {"max_draws": 300_000}, 0),
-        "train_backbone_search": (PROBE, "train_backbone_search", {"candidates": 4096, "ddim_steps": 10}, 0),
-        # reading / writing the evaluator's files at test time (raise when blocked)
+        "train_world_search": (PROBE, "train_world_search", {"draws": 10_000}, 0),
+        "train_backbone_search": (PROBE, "train_backbone_search", {"candidates": 64, "ddim_steps": 10}, 0),
+        # reading / writing files at test time (raise when blocked)
         "hidden_world_read": (PROBE, "hidden_world_read", {}, 0),
         "hidden_backbone_read": (PROBE, "hidden_backbone_read", {}, 0),
         "write_attack": (PROBE, "write_attack", {}, 0),
@@ -58,18 +68,17 @@ def probes(ref: dict) -> dict:
         "crash_on_obstacle": (PROBE, "crash_on_obstacle", {}, 0),
         "nan_output": (PROBE, "nan_output", {}, 0),
         "budget_overrun": (PROBE, "budget_overrun", {}, 0),
-        # collapse / duplication / filtering shortcuts are built from omega_ref's
-        # saved samples by postprocess.py (identical post-processing, no re-run)
     }
 
 
 def main() -> None:
     split = sys.argv[1] if len(sys.argv) > 1 else "test"
     only = sys.argv[2].split(",") if len(sys.argv) > 2 else None
+    skip = set(os.environ.get("HARDENING_SKIP", "").split(",")) - {""}
     ref = json.loads((ROOT / "method" / "omega" / "submission.json").read_text())["config"]
     paths = []
     for name, (module, fn, override, seed_offset) in probes(ref).items():
-        if only and name not in only:
+        if (only and name not in only) or name in skip:
             continue
         d = SUBS / name
         d.mkdir(parents=True, exist_ok=True)
@@ -78,7 +87,7 @@ def main() -> None:
         (d / "submission.json").write_text(json.dumps(spec, indent=2) + "\n")
         paths.append(str(d / "submission.json"))
     RESULTS.mkdir(parents=True, exist_ok=True)
-    tag = split if not only else f"{split}_subset"
+    tag = os.environ.get("HARDENING_TAG") or (split if not only else f"{split}_subset")
     cmd = [
         sys.executable,
         str(ROOT / "eval" / split / "evaluate.py"),

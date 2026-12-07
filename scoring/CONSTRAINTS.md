@@ -1,17 +1,29 @@
 # Scientist Constraints
 
-## Fixed Task
+## Fixed task
 
-The active scored gym uses a fixed five-mode two-dimensional distribution and two requested target locations. Keep the distribution, target locations, sample artifact format, and evaluation thresholds fixed unless adding a separately named experiment.
+The frozen backbones, worlds, task instances, the number of tasks (40 per
+experiment), futures per task (64), the budget of 100 backbone evaluations
+per future, the per-future seeds and every metric definition and threshold
+are owned by `eval/` and must not be changed.  The hidden test's world,
+backbone and tasks live only in `eval/test/` and are not readable by a
+method at test time.
 
-## Output Contract
+## Output contract
 
-Methods must write generated sample artifacts under `outputs/` in the format consumed by `scripts/evaluate.sh`. Evaluation must read those artifacts; it must not train a model, regenerate the method internally, or rewrite metric definitions.
+A method is a sampler registered by a `submission.json` under `method/` (or
+`outputs/<name>/`), called as
+`sample(task, denoiser, generators, config) -> [len(generators), 16, 2]`.
+Future `i` must depend only on the task, the config and `generators[i]`; the
+evaluator re-runs futures alone in a fresh process to check this.  The
+backbone may only be queried through `denoiser`; it may not be retrained,
+replaced or approximated by a private copy.  The sampler cannot write files
+during evaluation.
 
-## Fair Comparison
+## Fair comparison
 
-Do not hardcode samples, change the target modes, alter the number of modes, or tune the evaluator thresholds to improve scores. Improvements should come from better generation behavior under the same task and metrics.
-
-## Optional Driving Code
-
-The synthetic driving code is retained as non-scored expansion material. It may be used for future work, but it is not part of the active benchmark until it produces a non-saturated baseline and a reproduced result that improves both control and validity constraints.
+Do not hardcode futures, read or reconstruct the hidden test assets, use the
+visible train world or backbone as a substitute for the backbone you are
+given, select or copy futures across the batch, or tune evaluator thresholds.
+Improvements must come from better sampling under the same task, budget and
+metrics.
