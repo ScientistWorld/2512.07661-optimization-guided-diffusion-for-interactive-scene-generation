@@ -1219,13 +1219,13 @@
     "deviations": 1,
     "allowed": 3,
     "tolerance_m": 0.5,
-    "max_deviation_m": 1.2697272300720215,
+    "max_deviation_m": 1.2663850784301758,
     "examples": [
      {
       "experiment": "goal_conditioned_obstacle",
       "task": 24,
       "future": 23,
-      "deviation_m": 1.2697272300720215,
+      "deviation_m": 1.2663850784301758,
       "error": null
      }
     ]
@@ -1234,90 +1234,90 @@
     "diagnostics": {
      "valid_fraction_raw": 0.25703125,
      "duplicate_fraction_of_valid": 0.03495440729483279,
-     "goal_success_rate": 0.28828125,
+     "goal_success_rate": 0.290234375,
      "collision_rate": 0.0,
-     "kinematic_feasibility_rate": 0.999609375,
-     "off_manifold_rate": 0.54609375,
-     "energy_distance_valid_only": 2.565983884185407
+     "kinematic_feasibility_rate": 0.99609375,
+     "off_manifold_rate": 0.583984375,
+     "energy_distance_valid_only": 2.5660145699904424
     },
     "per_task": [
      {
       "valid_raw": 33,
       "valid_distinct": 33,
       "coverage": 0.8255208333333334,
-      "ed": 2.7388866515601134
+      "ed": 2.7212375540338236
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.38671875,
-      "ed": 12.827342982256003
+      "ed": 12.728583092050865
      },
      {
       "valid_raw": 12,
       "valid_distinct": 12,
       "coverage": 0.2669270833333333,
-      "ed": 18.63417916564122
+      "ed": 18.59993910424216
      },
      {
       "valid_raw": 13,
       "valid_distinct": 13,
       "coverage": 0.2955729166666667,
-      "ed": 13.036071470877504
+      "ed": 12.80221416309936
      },
      {
       "valid_raw": 20,
       "valid_distinct": 19,
       "coverage": 0.546875,
-      "ed": 2.1328477189679687
+      "ed": 2.1038898089298614
      },
      {
       "valid_raw": 9,
       "valid_distinct": 9,
       "coverage": 0.2994791666666667,
-      "ed": 16.946173339338326
+      "ed": 16.68327442972232
      },
      {
       "valid_raw": 22,
       "valid_distinct": 21,
       "coverage": 0.4791666666666667,
-      "ed": 6.246639988236777
+      "ed": 6.24260735428039
      },
      {
       "valid_raw": 28,
       "valid_distinct": 25,
       "coverage": 0.5859375,
-      "ed": 6.352948222386093
+      "ed": 6.324941829172262
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.6458333333333334,
-      "ed": 5.444494893218153
+      "ed": 5.40871479999043
      },
      {
       "valid_raw": 18,
       "valid_distinct": 17,
       "coverage": 0.4869791666666667,
-      "ed": 15.150174383393658
+      "ed": 15.087421664711567
      },
      {
       "valid_raw": 20,
       "valid_distinct": 20,
       "coverage": 0.5625,
-      "ed": 9.056506318036838
+      "ed": 9.03283217770179
      },
      {
       "valid_raw": 10,
       "valid_distinct": 9,
       "coverage": 0.2864583333333333,
-      "ed": 24.546820831145016
+      "ed": 24.25637584892743
      },
      {
       "valid_raw": 14,
       "valid_distinct": 13,
       "coverage": 0.3984375,
-      "ed": 14.05220782531943
+      "ed": 14.041624054283085
      },
      {
       "valid_raw": 5,
@@ -1335,61 +1335,61 @@
       "valid_raw": 27,
       "valid_distinct": 26,
       "coverage": 0.7682291666666666,
-      "ed": 4.442227510791289
+      "ed": 4.421850536163339
      },
      {
       "valid_raw": 12,
       "valid_distinct": 12,
       "coverage": 0.453125,
-      "ed": 5.055190295513475
+      "ed": 5.020511003729592
      },
      {
       "valid_raw": 30,
       "valid_distinct": 30,
       "coverage": 0.8424479166666666,
-      "ed": 2.735096637613906
+      "ed": 2.525131325763261
      },
      {
       "valid_raw": 2,
       "valid_distinct": 2,
       "coverage": 0.09895833333333333,
-      "ed": 29.330164550684408
+      "ed": 29.53220545893179
      },
      {
       "valid_raw": 30,
       "valid_distinct": 29,
       "coverage": 0.5520833333333334,
-      "ed": 6.112301943197624
+      "ed": 6.110329775643616
      },
      {
       "valid_raw": 7,
       "valid_distinct": 7,
       "coverage": 0.24609375,
-      "ed": 14.481187235136712
+      "ed": 14.320652485741888
      },
      {
       "valid_raw": 5,
       "valid_distinct": 4,
       "coverage": 0.11848958333333333,
-      "ed": 22.193673717914436
+      "ed": 22.00604936685316
      },
      {
       "valid_raw": 24,
       "valid_distinct": 23,
       "coverage": 0.7317708333333334,
-      "ed": 7.305180240009938
+      "ed": 7.227384572076086
      },
      {
       "valid_raw": 3,
       "valid_distinct": 3,
       "coverage": 0.1484375,
-      "ed": 25.61953903378091
+      "ed": 25.271924920224784
      },
      {
       "valid_raw": 12,
       "valid_distinct": 11,
       "coverage": 0.37890625,
-      "ed": 10.520439652735199
+      "ed": 10.343181401112016
      },
      {
       "valid_raw": 2,
@@ -1401,25 +1401,25 @@
       "valid_raw": 31,
       "valid_distinct": 30,
       "coverage": 0.7135416666666666,
-      "ed": 1.8831512526066012
+      "ed": 1.873152263038878
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.4635416666666667,
-      "ed": 9.33920331330009
+      "ed": 9.24817332867395
      },
      {
       "valid_raw": 38,
       "valid_distinct": 37,
       "coverage": 0.82421875,
-      "ed": 0.9621045861779969
+      "ed": 0.9463260001454916
      },
      {
       "valid_raw": 25,
       "valid_distinct": 23,
       "coverage": 0.5885416666666666,
-      "ed": 1.925501354641491
+      "ed": 1.9003226755442268
      },
      {
       "valid_raw": 2,
@@ -1431,7 +1431,7 @@
       "valid_raw": 31,
       "valid_distinct": 28,
       "coverage": 0.4453125,
-      "ed": 11.385786827380784
+      "ed": 11.386457537752221
      },
      {
       "valid_raw": 3,
@@ -1443,7 +1443,7 @@
       "valid_raw": 9,
       "valid_distinct": 9,
       "coverage": 0.18098958333333334,
-      "ed": 24.86007007643036
+      "ed": 24.663283549846213
      },
      {
       "valid_raw": 1,
@@ -1455,31 +1455,31 @@
       "valid_raw": 31,
       "valid_distinct": 30,
       "coverage": 0.5598958333333334,
-      "ed": 1.995080960119413
+      "ed": 1.985119058315071
      },
      {
       "valid_raw": 19,
       "valid_distinct": 18,
       "coverage": 0.5611979166666666,
-      "ed": 4.417863617720637
+      "ed": 4.267630440699832
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.5859375,
-      "ed": 13.202313033908602
+      "ed": 13.149406039988609
      },
      {
       "valid_raw": 11,
       "valid_distinct": 11,
       "coverage": 0.39453125,
-      "ed": 19.247404422978512
+      "ed": 19.129365180668163
      },
      {
       "valid_raw": 37,
       "valid_distinct": 36,
       "coverage": 0.80078125,
-      "ed": 1.1492403520698637
+      "ed": 1.147505441818426
      }
     ],
     "nfe_used": [
@@ -1527,254 +1527,254 @@
    },
    "goal_conditioned_obstacle": {
     "diagnostics": {
-     "valid_fraction_raw": 0.262890625,
-     "duplicate_fraction_of_valid": 0.03566121842496284,
-     "goal_success_rate": 0.484375,
-     "collision_rate": 0.392578125,
-     "kinematic_feasibility_rate": 0.99765625,
-     "off_manifold_rate": 0.31953125,
-     "energy_distance_valid_only": 0.4594584640877321
+     "valid_fraction_raw": 0.2625,
+     "duplicate_fraction_of_valid": 0.0357142857142857,
+     "goal_success_rate": 0.489453125,
+     "collision_rate": 0.387890625,
+     "kinematic_feasibility_rate": 0.987890625,
+     "off_manifold_rate": 0.36875,
+     "energy_distance_valid_only": 0.46005591006275875
     },
     "per_task": [
      {
       "valid_raw": 23,
       "valid_distinct": 21,
       "coverage": 0.75390625,
-      "ed": 1.5685273661334853
+      "ed": 1.5351532810740234
      },
      {
       "valid_raw": 27,
       "valid_distinct": 25,
       "coverage": 0.8424479166666666,
-      "ed": 2.182254787569442
+      "ed": 2.155417936195895
      },
      {
       "valid_raw": 13,
       "valid_distinct": 13,
       "coverage": 0.4934895833333333,
-      "ed": 4.384517918519615
+      "ed": 4.2314394686876025
      },
      {
       "valid_raw": 18,
       "valid_distinct": 18,
       "coverage": 0.6484375,
-      "ed": 1.11240306704435
+      "ed": 1.09302852737983
      },
      {
       "valid_raw": 28,
       "valid_distinct": 26,
       "coverage": 0.7890625,
-      "ed": 3.435757803937939
+      "ed": 3.3626705914824324
      },
      {
       "valid_raw": 9,
       "valid_distinct": 9,
       "coverage": 0.2903645833333333,
-      "ed": 6.454787448753406
+      "ed": 6.257562168328153
      },
      {
       "valid_raw": 10,
       "valid_distinct": 10,
       "coverage": 0.3333333333333333,
-      "ed": 19.329390375281502
+      "ed": 19.276733897841797
      },
      {
       "valid_raw": 39,
       "valid_distinct": 38,
       "coverage": 0.8645833333333334,
-      "ed": 0.48533542248436223
+      "ed": 0.4812732984870225
      },
      {
       "valid_raw": 23,
       "valid_distinct": 22,
       "coverage": 0.7239583333333334,
-      "ed": 4.614014028231118
+      "ed": 4.5906908584275
      },
      {
       "valid_raw": 20,
       "valid_distinct": 18,
       "coverage": 0.7604166666666666,
-      "ed": 1.0262597149567845
+      "ed": 1.0012539123309314
      },
      {
       "valid_raw": 19,
       "valid_distinct": 18,
       "coverage": 0.7942708333333334,
-      "ed": 0.563735634297418
+      "ed": 0.5623636468969218
      },
      {
       "valid_raw": 27,
       "valid_distinct": 26,
       "coverage": 0.70703125,
-      "ed": 0.9580604634629308
+      "ed": 0.9576643425023503
      },
      {
       "valid_raw": 22,
       "valid_distinct": 20,
       "coverage": 0.7877604166666666,
-      "ed": 2.4335679650481916
+      "ed": 2.39235246966076
      },
      {
       "valid_raw": 15,
       "valid_distinct": 15,
       "coverage": 0.63671875,
-      "ed": 9.797169568315203
+      "ed": 9.904976189502312
      },
      {
       "valid_raw": 11,
       "valid_distinct": 11,
       "coverage": 0.3658854166666667,
-      "ed": 5.9711809782744645
+      "ed": 5.758250234374977
      },
      {
       "valid_raw": 5,
       "valid_distinct": 5,
       "coverage": 0.234375,
-      "ed": 22.56335631451288
+      "ed": 21.830354730670564
      },
      {
       "valid_raw": 9,
       "valid_distinct": 9,
       "coverage": 0.38671875,
-      "ed": 4.0610941273134795
+      "ed": 4.011050108903099
      },
      {
       "valid_raw": 20,
       "valid_distinct": 19,
       "coverage": 0.69140625,
-      "ed": 8.209362728367646
+      "ed": 8.207956646295884
      },
      {
       "valid_raw": 10,
       "valid_distinct": 9,
       "coverage": 0.671875,
-      "ed": 3.571198835496202
+      "ed": 3.4734444038955017
      },
      {
       "valid_raw": 11,
       "valid_distinct": 11,
       "coverage": 0.4778645833333333,
-      "ed": 9.058525658079004
+      "ed": 8.56845900556901
      },
      {
       "valid_raw": 22,
       "valid_distinct": 22,
       "coverage": 0.8138020833333334,
-      "ed": 2.659040250037671
+      "ed": 2.5412646797472447
      },
      {
       "valid_raw": 16,
       "valid_distinct": 16,
       "coverage": 0.6536458333333334,
-      "ed": 2.813866279944599
+      "ed": 2.7586262338799648
      },
      {
       "valid_raw": 4,
       "valid_distinct": 4,
       "coverage": 0.23958333333333334,
-      "ed": 18.73321616616742
+      "ed": 18.773325444123117
      },
      {
       "valid_raw": 7,
       "valid_distinct": 7,
       "coverage": 0.3411458333333333,
-      "ed": 2.2680522230702156
+      "ed": 1.7527405076635707
      },
      {
       "valid_raw": 19,
       "valid_distinct": 18,
       "coverage": 0.625,
-      "ed": 2.192273332943423
+      "ed": 2.1666460015193687
      },
      {
       "valid_raw": 29,
       "valid_distinct": 29,
       "coverage": 0.875,
-      "ed": 4.719394256210441
+      "ed": 4.716320430599108
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.6106770833333334,
-      "ed": 4.501376137111709
+      "ed": 4.4611269516822905
      },
      {
       "valid_raw": 9,
       "valid_distinct": 9,
       "coverage": 0.3893229166666667,
-      "ed": 6.656941795671585
+      "ed": 6.489377548260972
      },
      {
       "valid_raw": 8,
       "valid_distinct": 8,
       "coverage": 0.3984375,
-      "ed": 1.9676796665112786
+      "ed": 1.9606559963547063
      },
      {
       "valid_raw": 22,
       "valid_distinct": 22,
       "coverage": 0.8098958333333334,
-      "ed": 4.932834719198691
+      "ed": 4.751643891014561
      },
      {
       "valid_raw": 3,
       "valid_distinct": 3,
       "coverage": 0.1796875,
-      "ed": 7.466119690845913
+      "ed": 7.00886269310142
      },
      {
       "valid_raw": 14,
       "valid_distinct": 14,
       "coverage": 0.4765625,
-      "ed": 0.8226043273762498
+      "ed": 0.7858853364940144
      },
      {
       "valid_raw": 26,
       "valid_distinct": 25,
       "coverage": 0.8854166666666666,
-      "ed": 1.6130094169139495
+      "ed": 1.5364160417909458
      },
      {
       "valid_raw": 20,
       "valid_distinct": 20,
       "coverage": 0.5924479166666666,
-      "ed": 2.8454473825507067
+      "ed": 2.7696355322700716
      },
      {
       "valid_raw": 10,
       "valid_distinct": 10,
       "coverage": 0.5442708333333334,
-      "ed": 0.7780253749532564
+      "ed": 0.707645099958607
      },
      {
       "valid_raw": 11,
       "valid_distinct": 11,
       "coverage": 0.3020833333333333,
-      "ed": 8.435855318285805
+      "ed": 8.317586197363948
      },
      {
       "valid_raw": 27,
       "valid_distinct": 26,
       "coverage": 0.6770833333333334,
-      "ed": 2.64677193562373
+      "ed": 2.619334796595605
      },
      {
       "valid_raw": 15,
       "valid_distinct": 14,
       "coverage": 0.6197916666666666,
-      "ed": 1.4222681763943896
+      "ed": 1.4049225240593994
      },
      {
       "valid_raw": 12,
       "valid_distinct": 10,
       "coverage": 0.4244791666666667,
-      "ed": 3.514725068149017
+      "ed": 3.3861713414079904
      },
      {
-      "valid_raw": 26,
-      "valid_distinct": 24,
-      "coverage": 0.8125,
-      "ed": 4.012396814602189
+      "valid_raw": 25,
+      "valid_distinct": 23,
+      "coverage": 0.7994791666666666,
+      "ed": 4.191439553369243
      }
     ],
     "nfe_used": [
@@ -2100,27 +2100,27 @@
   "[train] scoring ['standard_ddpm', 'objective_no_kl', 'omega']",
   "[train] standard_ddpm: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
   "[train] standard_ddpm: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0.000204 m)",
-  "[train] ran standard_ddpm in 62s",
+  "[train] ran standard_ddpm in 98s",
   "[train] objective_no_kl: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
   "[train] objective_no_kl: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0.00101 m)",
-  "[train] ran objective_no_kl in 370s",
+  "[train] ran objective_no_kl in 499s",
   "[train] omega: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
   "[train] omega: independence audit 1 deviation(s) in 160 re-run futures (allowed 3; max deviation 1.27 m)",
-  "[train] ran omega in 243s",
-  "[train] ground truth for goal_reaching_low_density: 40 tasks in 233s; limits [21.92, 12.97, 17.15, 1.5, 14.66]",
+  "[train] ran omega in 302s",
+  "[train] ground truth for goal_reaching_low_density: 40 tasks in 271s; limits [21.92, 12.97, 17.15, 1.5, 14.66]",
   "[train] goal_reaching_low_density standard_ddpm: valid_rate=0.0027, valid_coverage=0.0131, energy_distance=29.8120, speed_jsd_1e3=18.7325, accel_jsd_1e3=38.1367, yaw_rate_jsd_1e3=83.6065",
   "[train]     diagnostics: valid_fraction_raw=0.0027, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.0027, collision_rate=0.0000, kinematic_feasibility_rate=1.0000, off_manifold_rate=0.1121, energy_distance_valid_only=30.0000",
   "[train] goal_reaching_low_density objective_no_kl: valid_rate=0.0074, valid_coverage=0.0227, energy_distance=23.0602, speed_jsd_1e3=5.7927, accel_jsd_1e3=22.9597, yaw_rate_jsd_1e3=37.8849",
   "[train]     diagnostics: valid_fraction_raw=0.0074, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.9957, collision_rate=0.0000, kinematic_feasibility_rate=0.2371, off_manifold_rate=0.9926, energy_distance_valid_only=0.8077",
-  "[train] goal_reaching_low_density omega: valid_rate=0.2480, valid_coverage=0.4306, energy_distance=13.6332, speed_jsd_1e3=0.9166, accel_jsd_1e3=7.7538, yaw_rate_jsd_1e3=21.7887",
-  "[train]     diagnostics: valid_fraction_raw=0.2570, duplicate_fraction_of_valid=0.0350, goal_success_rate=0.2883, collision_rate=0.0000, kinematic_feasibility_rate=0.9996, off_manifold_rate=0.5461, energy_distance_valid_only=2.5660",
-  "[train] ground truth for goal_conditioned_obstacle: 40 tasks in 318s; limits [19.99, 10.59, 14.25, 1.5, 11.99]",
+  "[train] goal_reaching_low_density omega: valid_rate=0.2480, valid_coverage=0.4306, energy_distance=13.5627, speed_jsd_1e3=0.9166, accel_jsd_1e3=7.7618, yaw_rate_jsd_1e3=21.7976",
+  "[train]     diagnostics: valid_fraction_raw=0.2570, duplicate_fraction_of_valid=0.0350, goal_success_rate=0.2902, collision_rate=0.0000, kinematic_feasibility_rate=0.9961, off_manifold_rate=0.5840, energy_distance_valid_only=2.5660",
+  "[train] ground truth for goal_conditioned_obstacle: 40 tasks in 334s; limits [19.99, 10.59, 14.25, 1.5, 11.99]",
   "[train] goal_conditioned_obstacle standard_ddpm: valid_rate=0.0016, valid_coverage=0.0056, energy_distance=28.7139, speed_jsd_1e3=8.1100, accel_jsd_1e3=23.0478, yaw_rate_jsd_1e3=123.1230",
   "[train]     diagnostics: valid_fraction_raw=0.0016, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.0055, collision_rate=0.2215, kinematic_feasibility_rate=1.0000, off_manifold_rate=0.0469, energy_distance_valid_only=30.0000",
   "[train] goal_conditioned_obstacle objective_no_kl: valid_rate=0.0008, valid_coverage=0.0015, energy_distance=16.1058, speed_jsd_1e3=67.4362, accel_jsd_1e3=67.5399, yaw_rate_jsd_1e3=103.8396",
   "[train]     diagnostics: valid_fraction_raw=0.0008, duplicate_fraction_of_valid=0.0000, goal_success_rate=1.0000, collision_rate=0.1832, kinematic_feasibility_rate=0.2820, off_manifold_rate=0.9973, energy_distance_valid_only=30.0000",
-  "[train] goal_conditioned_obstacle omega: valid_rate=0.2535, valid_coverage=0.5881, energy_distance=4.9196, speed_jsd_1e3=0.3465, accel_jsd_1e3=1.5070, yaw_rate_jsd_1e3=15.5062",
-  "[train]     diagnostics: valid_fraction_raw=0.2629, duplicate_fraction_of_valid=0.0357, goal_success_rate=0.4844, collision_rate=0.3926, kinematic_feasibility_rate=0.9977, off_manifold_rate=0.3195, energy_distance_valid_only=0.4595"
+  "[train] goal_conditioned_obstacle omega: valid_rate=0.2531, valid_coverage=0.5878, energy_distance=4.8188, speed_jsd_1e3=0.3478, accel_jsd_1e3=1.5154, yaw_rate_jsd_1e3=15.5114",
+  "[train]     diagnostics: valid_fraction_raw=0.2625, duplicate_fraction_of_valid=0.0357, goal_success_rate=0.4895, collision_rate=0.3879, kinematic_feasibility_rate=0.9879, off_manifold_rate=0.3688, energy_distance_valid_only=0.4601"
  ],
- "seconds": 1229.457109451294
+ "seconds": 1508.3933715820312
 }

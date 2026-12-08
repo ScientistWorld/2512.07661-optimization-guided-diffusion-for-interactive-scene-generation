@@ -19,12 +19,12 @@
           "yaw_rate_jsd_1e3": 23.611962044162617
         },
         "omega": {
-          "valid_rate": 0.38984375,
-          "valid_coverage": 0.5758463541666666,
-          "energy_distance": 5.896503823157508,
-          "speed_jsd_1e3": 1.0455297933547734,
-          "accel_jsd_1e3": 1.0296073500802674,
-          "yaw_rate_jsd_1e3": 20.97570577526177
+          "valid_rate": 0.391015625,
+          "valid_coverage": 0.57587890625,
+          "energy_distance": 5.861841303852539,
+          "speed_jsd_1e3": 1.0457221805647787,
+          "accel_jsd_1e3": 1.0380036227369969,
+          "yaw_rate_jsd_1e3": 20.944177812515875
         }
       }
     },
@@ -48,11 +48,11 @@
         },
         "omega": {
           "valid_rate": 0.3265625,
-          "valid_coverage": 0.6098307291666667,
-          "energy_distance": 5.178196372426176,
+          "valid_coverage": 0.60986328125,
+          "energy_distance": 5.096175861855015,
           "speed_jsd_1e3": 3.278955188126097,
-          "accel_jsd_1e3": 1.54639696557488,
-          "yaw_rate_jsd_1e3": 3.66818573233398
+          "accel_jsd_1e3": 1.5507827021950122,
+          "yaw_rate_jsd_1e3": 3.669393477113781
         }
       }
     }

@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Hardening check: smoke (audit/sandbox), retune OMEGA on train, official train + hidden test (forged-file and kill checks), all probes through the hidden test with ranks, train probe subset, validate"
+notes: "Follow-up check: extend OMEGA tuning grid to kappa=10 on train (reusing scored points); if the tuned config changes, redo official train/test and all probes, else add kappa-retune probes on the hidden test; validate"
