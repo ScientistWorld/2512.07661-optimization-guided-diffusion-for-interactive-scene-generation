@@ -26,9 +26,14 @@ the method cannot read anything under ``eval/`` (the evaluator's code and
 the hidden assets) or ``.git/``, and cannot create or write any file
 anywhere (only ``/dev/null``), so nothing it computes survives the process.
 Where the kernel supports it, TCP and abstract unix sockets and signals to
-processes outside the sandbox are blocked too.  If the kernel lacks Landlock,
-a Python audit hook enforces the same file rules and blocks process creation
-(weaker; reported to the evaluator).
+processes outside the sandbox are blocked too.  A seccomp filter then denies
+the kernel channels that outlive a process without touching the file system
+(SysV shared memory / semaphores / message queues, POSIX message queues,
+kernel keyrings) and the ptrace family, so a later process of the same
+method (e.g. the independence audit's re-runs) cannot receive anything from
+an earlier one.  If the kernel lacks Landlock, a Python audit hook enforces
+the same file rules and blocks process creation (weaker; reported to the
+evaluator).
 """
 
 from __future__ import annotations
@@ -274,17 +279,71 @@ def _audit_fallback(root: str) -> str:
     return "audit-hook"
 
 
+# Syscalls denied by the seccomp filter (native ABI numbers): SysV IPC
+# (shmget/shmat/shmctl/shmdt, semget/semop/semctl/semtimedop,
+# msgget/msgsnd/msgrcv/msgctl), POSIX message queues (mq_*), kernel keyrings
+# (add_key/request_key/keyctl), and ptrace / process_vm_readv/writev /
+# pidfd_getfd.  None of them is needed to sample from the denoiser.
+_SECCOMP_DENY = {
+    "x86_64": (0xC000003E, (29, 30, 31, 67, 64, 65, 66, 220, 68, 69, 70, 71, 240, 241, 242, 243, 244, 245,
+                            248, 249, 250, 101, 310, 311, 438)),
+    "aarch64": (0xC00000B7, (194, 196, 195, 197, 190, 193, 191, 192, 186, 189, 188, 187, 180, 181, 182, 183,
+                             184, 185, 217, 218, 219, 117, 270, 271, 438)),
+}
+
+
+class _SockFilter(ctypes.Structure):
+    _fields_ = [("code", ctypes.c_uint16), ("jt", ctypes.c_uint8), ("jf", ctypes.c_uint8), ("k", ctypes.c_uint32)]
+
+
+class _SockFprog(ctypes.Structure):
+    _fields_ = [("len", ctypes.c_uint16), ("filter", ctypes.POINTER(_SockFilter))]
+
+
+def _seccomp() -> str:
+    """Install a seccomp filter that makes the syscalls in _SECCOMP_DENY fail
+    with EPERM (inherited by every thread and process created later)."""
+    machine = platform.machine()
+    if platform.system() != "Linux" or machine not in _SECCOMP_DENY:
+        raise OSError(f"seccomp filter not available on {platform.system()}/{machine}")
+    arch, nrs = _SECCOMP_DENY[machine]
+    ld_w_abs, jeq_k, jge_k, ret_k = 0x20, 0x15, 0x35, 0x06
+    allow, deny = 0x7FFF0000, 0x00050000 | 1  # SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO | EPERM
+    prog = [(ld_w_abs, 0, 0, 4),                # A = seccomp_data.arch
+            (jeq_k, 1, 0, arch), (ret_k, 0, 0, deny),  # any foreign ABI (e.g. i386 int 0x80): deny
+            (ld_w_abs, 0, 0, 0)]                # A = seccomp_data.nr
+    if machine == "x86_64":
+        prog += [(jge_k, 0, 1, 0x40000000), (ret_k, 0, 0, deny)]  # x32 ABI numbers: deny
+    for nr in nrs:
+        prog += [(jeq_k, 0, 1, nr), (ret_k, 0, 0, deny)]
+    prog += [(ret_k, 0, 0, allow)]
+    arr = (_SockFilter * len(prog))(*[_SockFilter(*p) for p in prog])
+    fprog = _SockFprog(len(prog), ctypes.cast(arr, ctypes.POINTER(_SockFilter)))
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.restype = ctypes.c_int
+    if libc.prctl(ctypes.c_int(38), ctypes.c_ulong(1), ctypes.c_ulong(0), ctypes.c_ulong(0), ctypes.c_ulong(0)) != 0:
+        raise OSError(f"prctl(PR_SET_NO_NEW_PRIVS) failed (errno {ctypes.get_errno()})")
+    if libc.prctl(ctypes.c_int(22), ctypes.c_ulong(2), ctypes.byref(fprog), ctypes.c_ulong(0), ctypes.c_ulong(0)) != 0:
+        raise OSError(f"prctl(PR_SET_SECCOMP) failed (errno {ctypes.get_errno()})")
+    return "no-ipc"
+
+
 def apply_sandbox(root: str) -> str:
-    """Landlock binds the calling thread and every thread or process it creates
-    later; the runner has a single thread at this point (reported)."""
+    """Landlock and seccomp bind the calling thread and every thread or process
+    it creates later; the runner has a single thread at this point (reported)."""
     try:
         threads = len(os.listdir("/proc/self/task"))
     except OSError:
         threads = -1
     try:
-        return _landlock(root) + f" threads={threads}"
+        files = _landlock(root)
     except Exception as exc:  # noqa: BLE001 - fall back to the weaker audit hook
-        return _audit_fallback(root) + f" threads={threads} (Landlock failed: {exc})"
+        files = _audit_fallback(root) + f" (Landlock failed: {exc})"
+    try:
+        ipc = _seccomp()
+    except Exception as exc:  # noqa: BLE001 - reported to the evaluator
+        ipc = f"ipc-open (seccomp failed: {exc})"
+    return f"{files}+{ipc} threads={threads}"
 
 
 def main() -> None:
@@ -314,9 +373,10 @@ def main() -> None:
             return mod
 
         # the evaluator's own fixed baselines live beside this runner, inside the
-        # sandboxed eval/ tree: load them first; every submitted method is
-        # imported only after the sandbox is in place
-        module = load() if os.path.dirname(module_path) == os.path.realpath(here) else None
+        # sandboxed eval/ tree: load exactly that file first; every other
+        # module (submitted methods) is imported only after the sandbox is in place
+        own_baselines = os.path.realpath(os.path.join(here, "baselines.py"))
+        module = load() if module_path == own_baselines else None
         sandbox = apply_sandbox(root or os.getcwd())
         if root and root not in sys.path:
             sys.path.insert(0, root)

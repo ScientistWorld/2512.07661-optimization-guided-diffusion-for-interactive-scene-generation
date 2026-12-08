@@ -14,6 +14,8 @@ subdirectory of `outputs/` (`outputs/<name>/submission.json`):
 Every submission found on disk is scored, together with two fixed baselines
 owned by the evaluator (`standard_ddpm`: unguided sampling of the backbone;
 `objective_no_kl`: unconstrained objective-driven correction at every step).
+`module` must be a file inside the workspace and outside `eval/` (a
+submission pointing into `eval/` is refused and scored as a failed run).
 
 The sampler contract:
 
@@ -38,13 +40,17 @@ def sample(task: dict, denoiser, generators: list[torch.Generator],
   futures `x_t` of shape `[B, 16, 2]` at integer steps `t` (`[B]` or scalar,
   0..99).  Each row costs one evaluation.  `denoiser.vjp(x_t, t, v)` also
   returns `v^T d eps / d x_t` at two evaluations per row.  `denoiser.remaining`
-  is the unused budget.  Each future may use 100 evaluations.
+  is the unused budget.  Each future may use 100 evaluations.  The evaluator
+  computes the backbone in float64 and answers in float32, so the answer for
+  a row does not depend on which other rows were sent with it.
 - Return the futures in metres in the scene frame.
 
 The sampler runs in a separate sandboxed process: it never sees the
 backbone's weights, only the `denoiser`; it cannot read `eval/` and cannot
-create or write any file (print to stderr for logs).  Every method gets the
-same per-future seeds (paired comparisons).
+create or write any file (print to stderr for logs), and kernel channels that
+outlive a process (SysV IPC, POSIX message queues, keyrings) and ptrace are
+denied, so nothing passes from one sampler process to a later one.  Every
+method gets the same per-future seeds (paired comparisons).
 
 ## Independence audit
 
@@ -53,8 +59,10 @@ chosen futures of every task (160 in total) one at a time, each with its own
 generator and a budget of 100 evaluations, in a fresh process.  A re-run
 future that fails or differs from the batch row by more than 0.5 m counts as
 a deviation; more than 2% deviations (more than 3 of 160) fails the run.
-Floating-point differences between batched and single evaluation are far
-below the tolerance.
+The denoiser's answers do not depend on the batch, so a method whose futures
+are computed row by row from their own generators reproduces them; keep your
+own computations per row as well (a near-tie decided differently because of
+batch-dependent rounding in your code can make a re-run future diverge).
 
 ## Scripts
 

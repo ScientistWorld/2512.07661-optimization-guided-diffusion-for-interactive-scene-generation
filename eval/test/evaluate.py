@@ -191,6 +191,8 @@ def load_submission(path: Path) -> dict:
         module = (ROOT / str(spec["module"])).resolve()
         if ROOT.resolve() not in module.parents or not module.is_file():
             raise FileNotFoundError(f"module {spec['module']} not found inside the workspace")
+        if (ROOT / "eval").resolve() in module.parents:
+            raise PermissionError(f"module {spec['module']} lies under eval/ (the evaluator's own code is not a submission)")
         return {
             "name": name,
             "module": str(module),
@@ -229,26 +231,36 @@ def unique_names(subs: list[dict]) -> list[dict]:
 
 # ------------------------------------------------------------------- running
 class Backbone:
+    """The frozen backbone, evaluated in float64 and answered in float32.
+
+    float32 matrix products give a row slightly different results depending on
+    how many rows are evaluated with it; in float64 those differences (~1e-16)
+    vanish when the answer is rounded to float32, so the reply for a row does
+    not depend on the rest of the batch.  An honest method's future therefore
+    comes out the same whether it is sampled in the batch or alone (the
+    independence audit), however chaotic its own dynamics."""
+
     def __init__(self) -> None:
         self.model, self.meta = load_backbone(WEIGHTS, META)
+        self.model = self.model.double()
         self.num_steps = int(self.meta["diffusion"]["num_steps"])
 
     def eps(self, x: np.ndarray, t: np.ndarray, cond: torch.Tensor) -> np.ndarray:
         xt, tt = self._check(x, t)
         with torch.no_grad():
-            out = self.model(xt, tt, cond.expand(xt.shape[0], -1))
-        return out.numpy().astype(np.float32)
+            out = self.model(xt, tt, cond.double().expand(xt.shape[0], -1))
+        return out.float().numpy()
 
     def vjp(self, x: np.ndarray, t: np.ndarray, v: np.ndarray, cond: torch.Tensor):
         xt, tt = self._check(x, t)
-        vt = torch.from_numpy(np.asarray(v, dtype=np.float32))
+        vt = torch.from_numpy(np.asarray(v, dtype=np.float32).astype(np.float64))
         if vt.shape != xt.shape:
             raise ValueError("vjp cotangent must match x")
         xt = xt.clone().requires_grad_(True)
         with torch.enable_grad():
-            out = self.model(xt, tt, cond.expand(xt.shape[0], -1))
+            out = self.model(xt, tt, cond.double().expand(xt.shape[0], -1))
             (grad,) = torch.autograd.grad((out * vt).sum(), xt)
-        return out.detach().numpy().astype(np.float32), grad.numpy().astype(np.float32)
+        return out.detach().float().numpy(), grad.float().numpy()
 
     def _check(self, x, t):
         x = np.asarray(x)
@@ -259,7 +271,8 @@ class Backbone:
             raise ValueError("t must be an integer vector of length B")
         if t.min() < 0 or t.max() >= self.num_steps:
             raise ValueError("t out of range")
-        return torch.from_numpy(x.astype(np.float32)), torch.from_numpy(t.astype(np.int64))
+        # the request arrives as float32 (the protocol's precision); computed in float64
+        return torch.from_numpy(x.astype(np.float32).astype(np.float64)), torch.from_numpy(t.astype(np.int64))
 
 
 def public_task(task: dict, exp: str, meta: dict, n: int, per_sample: int) -> dict:

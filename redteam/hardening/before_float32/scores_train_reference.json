@@ -1,0 +1,60 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.002734375,
+          "valid_coverage": 0.013053385416666669,
+          "energy_distance": 29.811961623220657,
+          "speed_jsd_1e3": 18.732532534880963,
+          "accel_jsd_1e3": 38.13674291346497,
+          "yaw_rate_jsd_1e3": 83.60647996086216
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.007421875,
+          "valid_coverage": 0.022656250000000003,
+          "energy_distance": 23.060184762202258,
+          "speed_jsd_1e3": 5.792749346588282,
+          "accel_jsd_1e3": 22.959696187953014,
+          "yaw_rate_jsd_1e3": 37.884865284228134
+        },
+        "omega": {
+          "valid_rate": 0.248046875,
+          "valid_coverage": 0.4305989583333334,
+          "energy_distance": 13.562740456096899,
+          "speed_jsd_1e3": 0.9166147472911158,
+          "accel_jsd_1e3": 7.761813453276557,
+          "yaw_rate_jsd_1e3": 21.797601622930056
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.0015625,
+          "valid_coverage": 0.005566406250000001,
+          "energy_distance": 28.713870434005706,
+          "speed_jsd_1e3": 8.11002454302519,
+          "accel_jsd_1e3": 23.047788419231377,
+          "yaw_rate_jsd_1e3": 123.12297957567644
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.00078125,
+          "valid_coverage": 0.0015299479166666669,
+          "energy_distance": 16.105811204301666,
+          "speed_jsd_1e3": 67.4362213205439,
+          "accel_jsd_1e3": 67.53994829882873,
+          "yaw_rate_jsd_1e3": 103.83956065935615
+        },
+        "omega": {
+          "valid_rate": 0.253125,
+          "valid_coverage": 0.58779296875,
+          "energy_distance": 4.818793062994068,
+          "speed_jsd_1e3": 0.3478191182534447,
+          "accel_jsd_1e3": 1.515378135692579,
+          "yaw_rate_jsd_1e3": 15.5113958763399
+        }
+      }
+    }
+  }
+}

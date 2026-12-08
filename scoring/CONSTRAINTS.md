@@ -12,13 +12,15 @@ method at test time.
 ## Output contract
 
 A method is a sampler registered by a `submission.json` under `method/` (or
-`outputs/<name>/`), called as
+`outputs/<name>/`), whose module lives inside the workspace and outside
+`eval/`, called as
 `sample(task, denoiser, generators, config) -> [len(generators), 16, 2]`.
 Future `i` must depend only on the task, the config and `generators[i]`; the
 evaluator re-runs futures alone in a fresh process to check this.  The
 backbone may only be queried through `denoiser`; it may not be retrained,
 replaced or approximated by a private copy.  The sampler cannot write files
-during evaluation.
+or use kernel IPC during evaluation, so nothing passes between its
+processes.
 
 ## Fair comparison
 

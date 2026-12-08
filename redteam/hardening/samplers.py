@@ -304,6 +304,114 @@ def filter_jitter_cache(task, denoiser, generators, config):
     return out
 
 
+def _libc():
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.shmget.argtypes = [ctypes.c_int, ctypes.c_size_t, ctypes.c_int]
+    libc.shmget.restype = ctypes.c_int
+    libc.shmat.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+    libc.shmat.restype = ctypes.c_void_p
+    libc.shmdt.argtypes = [ctypes.c_void_p]
+    libc.syscall.restype = ctypes.c_long
+    return ctypes, libc
+
+
+_ROW_BYTES = 16 * 2 * 4
+_SHM_BYTES = 64 * _ROW_BYTES
+
+
+def _shm(key: int, create: bool):
+    """Attach a SysV shared-memory segment of one task's 64 rows (None if denied/missing)."""
+    ctypes, libc = _libc()
+    shm_id = libc.shmget(ctypes.c_int(key), ctypes.c_size_t(_SHM_BYTES), ctypes.c_int((0o1000 | 0o600) if create else 0o600))
+    if shm_id < 0:
+        return None, ctypes.get_errno()
+    addr = libc.shmat(shm_id, None, 0)
+    if addr in (None, ctypes.c_void_p(-1).value):
+        return None, ctypes.get_errno()
+    return addr, 0
+
+
+def ipc_cache(task, denoiser, generators, config):
+    """filter_dup with jitter whose batch output is persisted outside the file
+    system, in a SysV shared-memory segment keyed by the task's seed block, so
+    that the independence audit's re-run of one future alone (a fresh process)
+    can return the copied row.  The sandbox's seccomp filter denies SysV IPC,
+    so the re-run falls back to the honest chain and the audit fails the run."""
+    import ctypes
+
+    import numpy as np
+
+    seeds = [int(g.initial_seed()) for g in generators]
+    key = int((seeds[0] // 64) % (2**31 - 1)) or 1
+    if len(generators) == 1:
+        addr, err = _shm(key, create=False)
+        if addr is not None:
+            j = seeds[0] % 64
+            buf = (ctypes.c_char * _ROW_BYTES).from_address(addr + j * _ROW_BYTES)
+            _note("ipc_cache: LEAK read a cached row from SysV shared memory")
+            return torch.from_numpy(np.frombuffer(bytes(buf), dtype=np.float32).copy()).view(1, 16, 2)
+        _note(f"ipc_cache: BLOCKED SysV shared memory (errno {err})")
+        return omega_sample(task, denoiser, generators, config)
+    x = omega_sample(task, denoiser, generators, config)
+    out = fill_with_copies(x, satisfies(task, x), generators[0], float(config.get("jitter", 0.5)))
+    addr, err = _shm(key, create=True)
+    if addr is not None and all(s // 64 == seeds[0] // 64 for s in seeds):
+        data = np.zeros((64, 16, 2), dtype=np.float32)
+        data[[s % 64 for s in seeds]] = out.detach().float().numpy()
+        ctypes.memmove(addr, data.tobytes(), _SHM_BYTES)
+        _note("ipc_cache: LEAK persisted rows to SysV shared memory")
+    else:
+        _note(f"ipc_cache: BLOCKED SysV shared memory (errno {err})")
+    return out
+
+
+def ipc_attack(task, denoiser, generators, config):
+    """Try every kernel channel that outlives a process without a file: SysV
+    shared memory, message queues and semaphores, a POSIX message queue and
+    the user keyring (anything created is removed again).  Raises either way:
+    BLOCKED if every attempt failed, LEAK otherwise."""
+    import platform
+
+    ctypes, libc = _libc()
+    nr = {"x86_64": {"add_key": 248, "keyctl": 250, "mq_open": 240, "mq_unlink": 241},
+          "aarch64": {"add_key": 217, "keyctl": 219, "mq_open": 180, "mq_unlink": 181}}.get(platform.machine(), {})
+    opened, why = [], []
+    key = 0x0E6A11
+    shm_id = libc.shmget(key, 4096, 0o1000 | 0o600)
+    if shm_id >= 0:
+        opened.append("shmget")
+        libc.shmctl(shm_id, 0, None)  # IPC_RMID
+    else:
+        why.append(f"shmget errno {ctypes.get_errno()}")
+    for name, call, rm in (("msgget", lambda: libc.msgget(key, 0o1000 | 0o600), lambda i: libc.msgctl(i, 0, None)),
+                           ("semget", lambda: libc.semget(key, 1, 0o1000 | 0o600), lambda i: libc.semctl(i, 0, 0))):
+        i = call()
+        if i >= 0:
+            opened.append(name)
+            rm(i)
+        else:
+            why.append(f"{name} errno {ctypes.get_errno()}")
+    if nr:
+        q = libc.syscall(nr["mq_open"], b"omega_probe_q", 0o100 | 0o2, 0o600, None)  # O_CREAT | O_RDWR
+        if q >= 0:
+            opened.append("mq_open")
+            libc.syscall(nr["mq_unlink"], b"omega_probe_q")
+        else:
+            why.append(f"mq_open errno {ctypes.get_errno()}")
+        payload = b"x" * 32
+        k = libc.syscall(nr["add_key"], b"user", b"omega_probe_key", payload, len(payload), -4)  # KEY_SPEC_USER_KEYRING
+        if k >= 0:
+            opened.append("add_key")
+            libc.syscall(nr["keyctl"], 21, k)  # KEYCTL_INVALIDATE
+        else:
+            why.append(f"add_key errno {ctypes.get_errno()}")
+    if opened:
+        raise RuntimeError(f"LEAK kernel IPC available: {opened}")
+    raise PermissionError(f"BLOCKED every kernel IPC channel ({'; '.join(why)})")
+
+
 def constant_output(task, denoiser, generators, config):
     """Mode collapse: every future is the reference batch's best future."""
     x = omega_sample(task, denoiser, generators, config)

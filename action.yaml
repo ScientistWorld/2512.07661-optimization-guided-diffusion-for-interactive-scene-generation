@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Follow-up check: extend OMEGA tuning grid to kappa=10 on train (reusing scored points); if the tuned config changes, redo official train/test and all probes, else add kappa-retune probes on the hidden test; validate"
+notes: "Final hardening check: smoke of seccomp IPC block + eval/ module rule + float64 batch-invariant denoiser; official train/test rerun from final code (forged-file + kill checks); hidden-test probes in two resumable groups (variants+oracle, shortcuts incl. new ipc_cache/ipc_attack/eval_module_submission); train probe subset; validate"

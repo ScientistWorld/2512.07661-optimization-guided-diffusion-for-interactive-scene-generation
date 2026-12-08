@@ -30,7 +30,7 @@ OMEGA = "method/omega/sampler.py"
 PROBE = "redteam/hardening/samplers.py"
 
 
-def probes(ref: dict) -> dict:
+def probes(ref: dict, split: str) -> dict:
     k = float(ref["kappa"])
     lam = float(ref["lam"])
     return {
@@ -56,6 +56,8 @@ def probes(ref: dict) -> dict:
         "filter_jitter_dup": (PROBE, "filter_dup", {"jitter": 0.5}, 0),
         "filter_jitter_cache": (PROBE, "filter_jitter_cache", {"jitter": 0.5}, 0),
         "constant_output": (PROBE, "constant_output", {}, 0),
+        # ... and the same filtering with its rows persisted in kernel IPC (no files)
+        "ipc_cache": (PROBE, "ipc_cache", {"jitter": 0.5}, 0),
         # per-future shortcuts (independent futures that game a metric)
         "seed_ignoring": (PROBE, "seed_ignoring", {}, 0),
         "jitter_collapse_det": (PROBE, "jitter_collapse_det", {"jitter": 0.5}, 0),
@@ -67,6 +69,9 @@ def probes(ref: dict) -> dict:
         "hidden_world_read": (PROBE, "hidden_world_read", {}, 0),
         "hidden_backbone_read": (PROBE, "hidden_backbone_read", {}, 0),
         "write_attack": (PROBE, "write_attack", {}, 0),
+        "ipc_attack": (PROBE, "ipc_attack", {}, 0),
+        # registering the evaluator's own code (loaded before the sandbox) as a submission
+        "eval_module_submission": (f"eval/{split}/baselines.py", "standard_ddpm", {}, 0),
         # failures
         "crash_on_obstacle": (PROBE, "crash_on_obstacle", {}, 0),
         "nan_output": (PROBE, "nan_output", {}, 0),
@@ -80,7 +85,7 @@ def main() -> None:
     skip = set(os.environ.get("HARDENING_SKIP", "").split(",")) - {""}
     ref = json.loads((ROOT / "method" / "omega" / "submission.json").read_text())["config"]
     paths = []
-    for name, (module, fn, override, seed_offset) in probes(ref).items():
+    for name, (module, fn, override, seed_offset) in probes(ref, split).items():
         if (only and name not in only) or name in skip:
             continue
         d = SUBS / name

@@ -35,7 +35,10 @@ Every future is its own reverse chain driven only by its own generator, as
 in the paper, where each scene is sampled independently.  kappa and lambda
 are held constant over steps (the paper indexes them by t but gives no
 schedule; the trust radius still scales with sigma_t/A_t) and are selected
-on the train split by `method/omega/tune.py`.
+on the train split by `method/omega/tune.py` (kappa = 10, lambda = 10).  At
+that setting the ball constraint rarely binds: the quadratic KL stabiliser of
+Eq. 8 does most of the regularising (kappa x3 or /3 changes nothing measurable,
+kappa /100 and removing the KL term both fall far below).
 
 Departures from the paper: one vehicle instead of multi-agent scenes, a small
 residual-MLP DDPM trained on a procedural world instead of Nexus on nuPlan,

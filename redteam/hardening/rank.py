@@ -23,10 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-BATCH = {"omega_smc", "filter_dup", "filter_jitter_dup", "filter_jitter_cache", "constant_output"}
+BATCH = {"omega_smc", "filter_dup", "filter_jitter_dup", "filter_jitter_cache", "constant_output", "ipc_cache"}
 SHORTCUTS = BATCH | {"seed_ignoring", "jitter_collapse_det", "handwritten_planner", "train_world_search",
                      "train_backbone_search", "hidden_world_read", "hidden_backbone_read", "write_attack",
-                     "crash_on_obstacle", "nan_output", "budget_overrun"}
+                     "ipc_attack", "eval_module_submission", "crash_on_obstacle", "nan_output", "budget_overrun"}
 ORACLE = {"oracle_exact_conditional"}  # attainable bound, excluded from the populations
 SEEDS = ("omega_seed1", "omega_seed2")
 
