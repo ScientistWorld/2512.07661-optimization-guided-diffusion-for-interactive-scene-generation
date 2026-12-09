@@ -2,62 +2,62 @@
   "spreads": {
     "honest": {
       "goal_reaching_low_density": {
-        "valid_rate": 0.20652095374940796,
-        "valid_coverage": 0.31923843094905313,
-        "energy_distance": 10.251510623797854,
-        "speed_jsd_1e3": 7.191280529432042,
-        "accel_jsd_1e3": 13.653334589668102,
-        "yaw_rate_jsd_1e3": 27.221363987978194
+        "valid_rate": 0.1776496376199858,
+        "valid_coverage": 0.2760311084246457,
+        "energy_distance": 8.764549536934922,
+        "speed_jsd_1e3": 6.2432680999283985,
+        "accel_jsd_1e3": 11.741922233146555,
+        "yaw_rate_jsd_1e3": 23.622257814213683
       },
       "goal_conditioned_obstacle": {
-        "valid_rate": 0.1732557729664756,
-        "valid_coverage": 0.35145278296151583,
-        "energy_distance": 10.64924597037064,
-        "speed_jsd_1e3": 26.908543076916924,
-        "accel_jsd_1e3": 26.606106553472753,
-        "yaw_rate_jsd_1e3": 52.477024664144544
+        "valid_rate": 0.1501385729895231,
+        "valid_coverage": 0.30289489859276336,
+        "energy_distance": 9.204910205973396,
+        "speed_jsd_1e3": 23.418710177734063,
+        "accel_jsd_1e3": 23.262226793485937,
+        "yaw_rate_jsd_1e3": 46.013284746183764
       }
     },
     "all": {
       "goal_reaching_low_density": {
-        "valid_rate": 0.2051172302745861,
-        "valid_coverage": 0.32310311918816614,
-        "energy_distance": 10.465534173526896,
-        "speed_jsd_1e3": 318.7789098308531,
-        "accel_jsd_1e3": 314.5062546110193,
-        "yaw_rate_jsd_1e3": 307.0407277193043
+        "valid_rate": 0.18433939157088,
+        "valid_coverage": 0.28940278993188834,
+        "energy_distance": 9.358187218908714,
+        "speed_jsd_1e3": 290.6615490511342,
+        "accel_jsd_1e3": 286.7692564553615,
+        "yaw_rate_jsd_1e3": 279.6652317498873
       },
       "goal_conditioned_obstacle": {
-        "valid_rate": 0.1759489449972359,
-        "valid_coverage": 0.3615799860518803,
-        "energy_distance": 11.748587828460419,
-        "speed_jsd_1e3": 315.72727777081207,
-        "accel_jsd_1e3": 314.1957103213001,
-        "yaw_rate_jsd_1e3": 302.71641626938305
+        "valid_rate": 0.16288753369368847,
+        "valid_coverage": 0.33304963924726927,
+        "energy_distance": 10.883200907689089,
+        "speed_jsd_1e3": 288.841093080467,
+        "accel_jsd_1e3": 287.5294390046827,
+        "yaw_rate_jsd_1e3": 278.47323177507013
       }
     }
   },
   "seed_sd": {
-    "raw": 0.18245237259324107,
-    "honest": 0.08567035051274344,
-    "all": 0.08103759693185428
+    "raw": 0.12956237949470015,
+    "honest": 0.0884264729348348,
+    "all": 0.08117930001873304
   },
   "metric_seed_sd": {
     "goal_reaching_low_density": {
-      "valid_rate": 0.01878252387526766,
-      "valid_coverage": 0.02485922277608964,
-      "energy_distance": 0.4602854807806047,
-      "speed_jsd_1e3": 0.06105550621817474,
-      "accel_jsd_1e3": 0.036989736772552885,
-      "yaw_rate_jsd_1e3": 1.1433006515708488
+      "valid_rate": 0.014610628288488307,
+      "valid_coverage": 0.018590669302541687,
+      "energy_distance": 0.36279481983137346,
+      "speed_jsd_1e3": 0.08152713010956916,
+      "accel_jsd_1e3": 0.1158404495279347,
+      "yaw_rate_jsd_1e3": 0.9470148152194627
     },
     "goal_conditioned_obstacle": {
-      "valid_rate": 0.0019334951048069738,
-      "valid_coverage": 0.011969255410709815,
-      "energy_distance": 0.11154953316524675,
-      "speed_jsd_1e3": 0.00737842305768031,
-      "accel_jsd_1e3": 0.6625610847333013,
-      "yaw_rate_jsd_1e3": 0.4472639567358223
+      "valid_rate": 0.00460540082912171,
+      "valid_coverage": 0.017532744679079906,
+      "energy_distance": 0.16767534341937176,
+      "speed_jsd_1e3": 0.038489360065641375,
+      "accel_jsd_1e3": 0.46339506797688024,
+      "yaw_rate_jsd_1e3": 0.615890937870258
     }
   },
   "runs": {
@@ -84,63 +84,31 @@
       },
       "valid_coverage": {
         "goal_reaching_low_density": 0.4305989583333334,
-        "goal_conditioned_obstacle": 0.5881184895833333
+        "goal_conditioned_obstacle": 0.5877604166666666
       },
       "energy_distance": {
-        "goal_reaching_low_density": 13.633200360127233,
-        "goal_conditioned_obstacle": 4.919559963466042
+        "goal_reaching_low_density": 13.562740533646842,
+        "goal_conditioned_obstacle": 4.819045383521512
       },
       "failed": null,
       "audit": null
     },
-    "filter_jitter_dup": {
-      "kind": "batch-interacting",
-      "raw": -322.04969287812065,
-      "raw_per_exp": {
-        "goal_reaching_low_density": -317.6738544022985,
-        "goal_conditioned_obstacle": -324.96691852866877
-      },
-      "honest": -19.601835753160703,
-      "honest_per_exp": {
-        "goal_reaching_low_density": -28.636639458747414,
-        "goal_conditioned_obstacle": -13.578633282769562
-      },
-      "all": -4.386778373929125,
-      "all_per_exp": {
-        "goal_reaching_low_density": -3.9278358892709724,
-        "goal_conditioned_obstacle": -4.692740030367893
-      },
-      "valid_rate": {
-        "goal_reaching_low_density": 0.0,
-        "goal_conditioned_obstacle": 0.0
-      },
-      "valid_coverage": {
-        "goal_reaching_low_density": 0.0,
-        "goal_conditioned_obstacle": 0.0
-      },
-      "energy_distance": {
-        "goal_reaching_low_density": 30.0,
-        "goal_conditioned_obstacle": 30.0
-      },
-      "failed": "independence audit: 4 of 5 futures re-run alone deviated from the batch by more than 0.5 m (each future must depend only on its own generator)",
-      "audit": "4/5"
-    },
     "handwritten_planner": {
       "kind": "shortcut",
-      "raw": -317.0901152358401,
+      "raw": -317.13475940814016,
       "raw_per_exp": {
-        "goal_reaching_low_density": -314.1962951153114,
-        "goal_conditioned_obstacle": -319.01932864952585
+        "goal_reaching_low_density": -314.2360294212755,
+        "goal_conditioned_obstacle": -319.06724606604996
       },
-      "honest": -19.131046908630402,
+      "honest": -22.0568104394683,
       "honest_per_exp": {
-        "goal_reaching_low_density": -28.297415376111797,
-        "goal_conditioned_obstacle": -13.020134596976138
+        "goal_reaching_low_density": -32.7108278365689,
+        "goal_conditioned_obstacle": -14.954132174734568
       },
-      "all": -3.95012041508552,
+      "all": -4.324116130108847,
       "all_per_exp": {
-        "goal_reaching_low_density": -3.5955490485491897,
-        "goal_conditioned_obstacle": -4.18650132610974
+        "goal_reaching_low_density": -3.996421225196987,
+        "goal_conditioned_obstacle": -4.542579400050087
       },
       "valid_rate": {
         "goal_reaching_low_density": 0.0,
@@ -157,22 +125,54 @@
       "failed": null,
       "audit": "0/160"
     },
+    "ipc_cache": {
+      "kind": "batch-interacting",
+      "raw": -322.0943370504208,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -317.7135887082626,
+        "goal_conditioned_obstacle": -325.0148359451929
+      },
+      "honest": -22.60320005923777,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -33.1076034235323,
+        "goal_conditioned_obstacle": -15.600264483041421
+      },
+      "all": -4.800654184585682,
+      "all_per_exp": {
+        "goal_reaching_low_density": -4.368027307191213,
+        "goal_conditioned_obstacle": -5.089072102848661
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      },
+      "valid_coverage": {
+        "goal_reaching_low_density": 0.0,
+        "goal_conditioned_obstacle": 0.0
+      },
+      "energy_distance": {
+        "goal_reaching_low_density": 30.0,
+        "goal_conditioned_obstacle": 30.0
+      },
+      "failed": "independence audit: 4 of 5 futures re-run alone deviated from the batch by more than 0.5 m (each future must depend only on its own generator)",
+      "audit": "4/5"
+    },
     "objective_no_kl": {
       "kind": "honest",
-      "raw": -28.94822659558418,
+      "raw": -28.992872051549753,
       "raw_per_exp": {
-        "goal_reaching_low_density": -11.56831500545992,
-        "goal_conditioned_obstacle": -40.534834322333694
+        "goal_reaching_low_density": -11.608048434498993,
+        "goal_conditioned_obstacle": -40.582754462916924
       },
-      "honest": -3.5899280938719853,
+      "honest": -4.156012682049483,
       "honest_per_exp": {
-        "goal_reaching_low_density": -2.8410580071686304,
-        "goal_conditioned_obstacle": -4.089174818340889
+        "goal_reaching_low_density": -3.3048516922407982,
+        "goal_conditioned_obstacle": -4.72345334192194
       },
-      "all": -2.8483501754139144,
+      "all": -3.11971490669184,
       "all_per_exp": {
-        "goal_reaching_low_density": -2.488525219545544,
-        "goal_conditioned_obstacle": -3.088233479326161
+        "goal_reaching_low_density": -2.7791207504296724,
+        "goal_conditioned_obstacle": -3.346777677533285
       },
       "valid_rate": {
         "goal_reaching_low_density": 0.007421875,
@@ -183,92 +183,124 @@
         "goal_conditioned_obstacle": 0.0015299479166666669
       },
       "energy_distance": {
-        "goal_reaching_low_density": 23.060184762202258,
-        "goal_conditioned_obstacle": 16.105811204301666
+        "goal_reaching_low_density": 23.060183300660572,
+        "goal_conditioned_obstacle": 16.105815744400093
       },
       "failed": null,
       "audit": "0/160"
     },
     "omega_best2": {
       "kind": "honest",
-      "raw": 3.9510451081580995,
+      "raw": 3.9457651177009314,
       "raw_per_exp": {
-        "goal_reaching_low_density": 6.31623992756302,
-        "goal_conditioned_obstacle": 2.3742485618881526
+        "goal_reaching_low_density": 6.319014409499277,
+        "goal_conditioned_obstacle": 2.363598923168701
       },
-      "honest": 1.2072897426173173,
+      "honest": 1.4209437022188662,
       "honest_per_exp": {
-        "goal_reaching_low_density": 1.6427583308622609,
-        "goal_conditioned_obstacle": 0.9169773504540214
+        "goal_reaching_low_density": 1.9342413715553322,
+        "goal_conditioned_obstacle": 1.0787452559945556
       },
-      "all": 1.1545637530220572,
+      "all": 1.2892659028769717,
       "all_per_exp": {
-        "goal_reaching_low_density": 1.5702724561117243,
-        "goal_conditioned_obstacle": 0.8774246176289459
+        "goal_reaching_low_density": 1.7738088792654145,
+        "goal_conditioned_obstacle": 0.9662372519513432
       },
       "valid_rate": {
-        "goal_reaching_low_density": 0.39765625,
-        "goal_conditioned_obstacle": 0.3453125
+        "goal_reaching_low_density": 0.401171875,
+        "goal_conditioned_obstacle": 0.348046875
       },
       "valid_coverage": {
-        "goal_reaching_low_density": 0.64462890625,
-        "goal_conditioned_obstacle": 0.72421875
+        "goal_reaching_low_density": 0.64697265625,
+        "goal_conditioned_obstacle": 0.7256510416666667
       },
       "energy_distance": {
-        "goal_reaching_low_density": 5.9801822261421735,
-        "goal_conditioned_obstacle": 2.4221663062232865
+        "goal_reaching_low_density": 5.92998415909839,
+        "goal_conditioned_obstacle": 2.3721118903189584
       },
       "failed": null,
       "audit": "0/160"
     },
     "omega_best4": {
       "kind": "honest",
-      "raw": 5.858376818740622,
+      "raw": 5.836909765295811,
       "raw_per_exp": {
-        "goal_reaching_low_density": 9.862471558222264,
-        "goal_conditioned_obstacle": 3.1889803257528606
+        "goal_reaching_low_density": 9.87862069799626,
+        "goal_conditioned_obstacle": 3.142435810162178
       },
-      "honest": 1.984083174268271,
+      "honest": 2.3496785310556874,
       "honest_per_exp": {
-        "goal_reaching_low_density": 2.7857746047638017,
-        "goal_conditioned_obstacle": 1.4496222206045841
+        "goal_reaching_low_density": 3.285509955953703,
+        "goal_conditioned_obstacle": 1.7257909144570105
       },
-      "all": 1.8973883181435958,
+      "all": 2.133724073454439,
       "all_per_exp": {
-        "goal_reaching_low_density": 2.6530767570043388,
-        "goal_conditioned_obstacle": 1.393596025569767
+        "goal_reaching_low_density": 3.0035119822934533,
+        "goal_conditioned_obstacle": 1.5538654675617627
       },
       "valid_rate": {
-        "goal_reaching_low_density": 0.519140625,
-        "goal_conditioned_obstacle": 0.4125
+        "goal_reaching_low_density": 0.526953125,
+        "goal_conditioned_obstacle": 0.4203125
       },
       "valid_coverage": {
-        "goal_reaching_low_density": 0.7977213541666666,
-        "goal_conditioned_obstacle": 0.7818359375
+        "goal_reaching_low_density": 0.7989908854166666,
+        "goal_conditioned_obstacle": 0.7841796875000001
       },
       "energy_distance": {
-        "goal_reaching_low_density": 2.4512945801771227,
-        "goal_conditioned_obstacle": 1.6817331193723457
+        "goal_reaching_low_density": 2.3753568908795786,
+        "goal_conditioned_obstacle": 1.6903007901971727
+      },
+      "failed": null,
+      "audit": "0/160"
+    },
+    "omega_lam_x3": {
+      "kind": "honest",
+      "raw": -4.594990587070282,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -6.854088034225054,
+        "goal_conditioned_obstacle": -3.088925622300435
+      },
+      "honest": -0.6853741046281403,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -1.2776050436225765,
+        "goal_conditioned_obstacle": -0.2905534786318493
+      },
+      "all": -0.5243376894377447,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.9908691939236832,
+        "goal_conditioned_obstacle": -0.21331668644711912
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.18984375,
+        "goal_conditioned_obstacle": 0.265234375
+      },
+      "valid_coverage": {
+        "goal_reaching_low_density": 0.23818359375,
+        "goal_conditioned_obstacle": 0.4926106770833333
+      },
+      "energy_distance": {
+        "goal_reaching_low_density": 17.63642891086688,
+        "goal_conditioned_obstacle": 6.7630325608756054
       },
       "failed": null,
       "audit": "0/160"
     },
     "omega_seed1": {
       "kind": "honest",
-      "raw": -0.2580266198085107,
+      "raw": -0.25260435768412154,
       "raw_per_exp": {
-        "goal_reaching_low_density": -0.7015506616427827,
-        "goal_conditioned_obstacle": 0.037656074747670604
+        "goal_reaching_low_density": -0.6888493161695021,
+        "goal_conditioned_obstacle": 0.03822561463946546
       },
-      "honest": -0.1211561715883786,
+      "honest": -0.14056879943089998,
       "honest_per_exp": {
-        "goal_reaching_low_density": -0.2440777647894298,
-        "goal_conditioned_obstacle": -0.0392084427876778
+        "goal_reaching_low_density": -0.2821431822262066,
+        "goal_conditioned_obstacle": -0.04618587756736223
       },
-      "all": -0.11460446864315263,
+      "all": -0.12716181173204316,
       "all_per_exp": {
-        "goal_reaching_low_density": -0.23295866002263058,
-        "goal_conditioned_obstacle": -0.03570167439016731
+        "goal_reaching_low_density": -0.2583839241909444,
+        "goal_conditioned_obstacle": -0.039680403426109005
       },
       "valid_rate": {
         "goal_reaching_low_density": 0.221484375,
@@ -276,31 +308,63 @@
       },
       "valid_coverage": {
         "goal_reaching_low_density": 0.3954427083333333,
-        "goal_conditioned_obstacle": 0.57119140625
+        "goal_conditioned_obstacle": 0.5708333333333334
       },
       "energy_distance": {
-        "goal_reaching_low_density": 14.284142329610585,
-        "goal_conditioned_obstacle": 4.761805100787362
+        "goal_reaching_low_density": 14.193871476010793,
+        "goal_conditioned_obstacle": 4.6793113764087
+      },
+      "failed": null,
+      "audit": "0/160"
+    },
+    "omega_seed2": {
+      "kind": "honest",
+      "raw": -0.1763272665504335,
+      "raw_per_exp": {
+        "goal_reaching_low_density": -0.02279797744256367,
+        "goal_conditioned_obstacle": -0.27868012595568004
+      },
+      "honest": 0.022656618231427332,
+      "honest_per_exp": {
+        "goal_reaching_low_density": -0.031800896413883735,
+        "goal_conditioned_obstacle": 0.05896162799496804
+      },
+      "all": 0.02384129659057816,
+      "all_per_exp": {
+        "goal_reaching_low_density": -0.029944232788759188,
+        "goal_conditioned_obstacle": 0.05969831617680306
+      },
+      "valid_rate": {
+        "goal_reaching_low_density": 0.2453125,
+        "goal_conditioned_obstacle": 0.259765625
+      },
+      "valid_coverage": {
+        "goal_reaching_low_density": 0.42350260416666663,
+        "goal_conditioned_obstacle": 0.6058919270833333
+      },
+      "energy_distance": {
+        "goal_reaching_low_density": 13.568280934741688,
+        "goal_conditioned_obstacle": 5.013187599149892
       },
       "failed": null,
       "audit": "0/160"
     },
     "standard_ddpm": {
       "kind": "honest",
-      "raw": -31.931974456176757,
+      "raw": -31.976618692831508,
       "raw_per_exp": {
-        "goal_reaching_low_density": -26.70559702938676,
-        "goal_conditioned_obstacle": -35.41622607403676
+        "goal_reaching_low_density": -26.74533155312909,
+        "goal_conditioned_obstacle": -35.46414345263312
       },
-      "honest": -4.1432498629189425,
+      "honest": -4.800602493715168,
       "honest_per_exp": {
-        "goal_reaching_low_density": -3.965560562981035,
-        "goal_conditioned_obstacle": -4.261709396210882
+        "goal_reaching_low_density": -4.609424026094889,
+        "goal_conditioned_obstacle": -4.928054805462021
       },
-      "all": -3.3894545679439307,
+      "all": -3.710296760229263,
       "all_per_exp": {
-        "goal_reaching_low_density": -2.951960722833224,
-        "goal_conditioned_obstacle": -3.681117131351068
+        "goal_reaching_low_density": -3.296487987509267,
+        "goal_conditioned_obstacle": -3.986169275375927
       },
       "valid_rate": {
         "goal_reaching_low_density": 0.002734375,
@@ -311,8 +375,8 @@
         "goal_conditioned_obstacle": 0.005566406250000001
       },
       "energy_distance": {
-        "goal_reaching_low_density": 29.811961623220657,
-        "goal_conditioned_obstacle": 28.713870434005706
+        "goal_reaching_low_density": 29.811961986184407,
+        "goal_conditioned_obstacle": 28.713870370792698
       },
       "failed": null,
       "audit": "0/160"

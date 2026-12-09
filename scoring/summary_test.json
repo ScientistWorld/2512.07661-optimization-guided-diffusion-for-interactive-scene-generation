@@ -3,7 +3,7 @@
  "methods": {
   "standard_ddpm": {
    "source": "builtin",
-   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped threads=1",
+   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
    "failed": null,
    "independence_audit": {
     "audited": 160,
@@ -11,7 +11,7 @@
     "deviations": 0,
     "allowed": 3,
     "tolerance_m": 0.5,
-    "max_deviation_m": 0.000946044921875,
+    "max_deviation_m": 0.0,
     "examples": []
    },
    "goal_reaching_low_density": {
@@ -123,7 +123,7 @@
   },
   "objective_no_kl": {
    "source": "builtin",
-   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped threads=1",
+   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
    "failed": null,
    "independence_audit": {
     "audited": 160,
@@ -131,7 +131,7 @@
     "deviations": 0,
     "allowed": 3,
     "tolerance_m": 0.5,
-    "max_deviation_m": 0.0002288818359375,
+    "max_deviation_m": 0.0,
     "examples": []
    },
    "goal_reaching_low_density": {
@@ -142,7 +142,7 @@
      "collision_rate": 0.0,
      "kinematic_feasibility_rate": 0.0421875,
      "off_manifold_rate": 0.994921875,
-     "energy_distance_valid_only": 1.2937712746221242
+     "energy_distance_valid_only": 1.293759732093124
     },
     "nfe_used": [
      6400,
@@ -195,7 +195,7 @@
      "collision_rate": 0.431640625,
      "kinematic_feasibility_rate": 0.141796875,
      "off_manifold_rate": 0.97890625,
-     "energy_distance_valid_only": 2.1563460421815543
+     "energy_distance_valid_only": 2.156503759669242
     },
     "nfe_used": [
      6400,
@@ -243,7 +243,7 @@
   },
   "omega": {
    "source": "/home/user/method/omega/submission.json",
-   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped threads=1",
+   "sandbox": "landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
    "failed": null,
    "independence_audit": {
     "audited": 160,
@@ -251,7 +251,7 @@
     "deviations": 0,
     "allowed": 3,
     "tolerance_m": 0.5,
-    "max_deviation_m": 0.00034332275390625,
+    "max_deviation_m": 0.0,
     "examples": []
    },
    "goal_reaching_low_density": {
@@ -262,7 +262,7 @@
      "collision_rate": 0.0,
      "kinematic_feasibility_rate": 0.99765625,
      "off_manifold_rate": 0.22890625,
-     "energy_distance_valid_only": 1.2206078040521768
+     "energy_distance_valid_only": 1.2206075303270065
     },
     "nfe_used": [
      6400,
@@ -315,7 +315,7 @@
      "collision_rate": 0.33046875,
      "kinematic_feasibility_rate": 0.995703125,
      "off_manifold_rate": 0.184765625,
-     "energy_distance_valid_only": 0.5892689108291007
+     "energy_distance_valid_only": 0.5892689365293011
     },
     "nfe_used": [
      6400,
@@ -372,29 +372,29 @@
  },
  "log": [
   "[test] scoring ['standard_ddpm', 'objective_no_kl', 'omega']",
-  "[test] standard_ddpm: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
-  "[test] standard_ddpm: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0.000946 m)",
-  "[test] ran standard_ddpm in 83s",
-  "[test] objective_no_kl: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
-  "[test] objective_no_kl: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0.000229 m)",
-  "[test] ran objective_no_kl in 379s",
-  "[test] omega: method sandbox = landlock-abi6+no-writes+no-tcp+scoped threads=1",
-  "[test] omega: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0.000343 m)",
-  "[test] ran omega in 238s",
-  "[test] ground truth for goal_reaching_low_density: 40 tasks in 234s",
+  "[test] standard_ddpm: method sandbox = landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
+  "[test] standard_ddpm: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0 m)",
+  "[test] ran standard_ddpm in 150s",
+  "[test] objective_no_kl: method sandbox = landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
+  "[test] objective_no_kl: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0 m)",
+  "[test] ran objective_no_kl in 488s",
+  "[test] omega: method sandbox = landlock-abi6+no-writes+no-tcp+scoped+no-ipc threads=1",
+  "[test] omega: independence audit 0 deviation(s) in 160 re-run futures (allowed 3; max deviation 0 m)",
+  "[test] ran omega in 327s",
+  "[test] ground truth for goal_reaching_low_density: 40 tasks in 270s",
   "[test] goal_reaching_low_density standard_ddpm: valid_rate=0.0020, valid_coverage=0.0130, energy_distance=29.0354, speed_jsd_1e3=14.6682, accel_jsd_1e3=18.5091, yaw_rate_jsd_1e3=64.8886",
   "[test]     diagnostics: valid_fraction_raw=0.0020, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.0020, collision_rate=0.0000, kinematic_feasibility_rate=1.0000, off_manifold_rate=0.0258, energy_distance_valid_only=30.0000",
   "[test] goal_reaching_low_density objective_no_kl: valid_rate=0.0051, valid_coverage=0.0165, energy_distance=27.3275, speed_jsd_1e3=5.2175, accel_jsd_1e3=24.4964, yaw_rate_jsd_1e3=23.6120",
   "[test]     diagnostics: valid_fraction_raw=0.0051, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.4324, collision_rate=0.0000, kinematic_feasibility_rate=0.0422, off_manifold_rate=0.9949, energy_distance_valid_only=1.2938",
   "[test] goal_reaching_low_density omega: valid_rate=0.3910, valid_coverage=0.5759, energy_distance=5.8618, speed_jsd_1e3=1.0457, accel_jsd_1e3=1.0380, yaw_rate_jsd_1e3=20.9442",
   "[test]     diagnostics: valid_fraction_raw=0.4348, duplicate_fraction_of_valid=0.1006, goal_success_rate=0.4484, collision_rate=0.0000, kinematic_feasibility_rate=0.9977, off_manifold_rate=0.2289, energy_distance_valid_only=1.2206",
-  "[test] ground truth for goal_conditioned_obstacle: 40 tasks in 280s",
+  "[test] ground truth for goal_conditioned_obstacle: 40 tasks in 328s",
   "[test] goal_conditioned_obstacle standard_ddpm: valid_rate=0.0023, valid_coverage=0.0149, energy_distance=25.4816, speed_jsd_1e3=21.8046, accel_jsd_1e3=19.0107, yaw_rate_jsd_1e3=35.1623",
   "[test]     diagnostics: valid_fraction_raw=0.0023, duplicate_fraction_of_valid=0.0000, goal_success_rate=0.0160, collision_rate=0.4016, kinematic_feasibility_rate=1.0000, off_manifold_rate=0.0211, energy_distance_valid_only=30.0000",
   "[test] goal_conditioned_obstacle objective_no_kl: valid_rate=0.0141, valid_coverage=0.0146, energy_distance=14.0747, speed_jsd_1e3=13.6558, accel_jsd_1e3=29.3632, yaw_rate_jsd_1e3=13.7020",
-  "[test]     diagnostics: valid_fraction_raw=0.0145, duplicate_fraction_of_valid=0.0270, goal_success_rate=0.7301, collision_rate=0.4316, kinematic_feasibility_rate=0.1418, off_manifold_rate=0.9789, energy_distance_valid_only=2.1563",
-  "[test] goal_conditioned_obstacle omega: valid_rate=0.3266, valid_coverage=0.6099, energy_distance=5.0962, speed_jsd_1e3=3.2790, accel_jsd_1e3=1.5508, yaw_rate_jsd_1e3=3.6694",
+  "[test]     diagnostics: valid_fraction_raw=0.0145, duplicate_fraction_of_valid=0.0270, goal_success_rate=0.7301, collision_rate=0.4316, kinematic_feasibility_rate=0.1418, off_manifold_rate=0.9789, energy_distance_valid_only=2.1565",
+  "[test] goal_conditioned_obstacle omega: valid_rate=0.3266, valid_coverage=0.6099, energy_distance=5.0962, speed_jsd_1e3=3.2790, accel_jsd_1e3=1.5511, yaw_rate_jsd_1e3=3.6676",
   "[test]     diagnostics: valid_fraction_raw=0.3707, duplicate_fraction_of_valid=0.1191, goal_success_rate=0.6656, collision_rate=0.3305, kinematic_feasibility_rate=0.9957, off_manifold_rate=0.1848, energy_distance_valid_only=0.5893"
  ],
- "seconds": 1217.0988552570343
+ "seconds": 1567.1227548122406
 }

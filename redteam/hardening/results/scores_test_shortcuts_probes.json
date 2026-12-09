@@ -1,0 +1,332 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "omega_smc": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "constant_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "ipc_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "seed_ignoring": {
+          "valid_rate": 0.005859375,
+          "valid_coverage": 0.02516276041666667,
+          "energy_distance": 13.988134762799309,
+          "speed_jsd_1e3": 9.070696831302477,
+          "accel_jsd_1e3": 8.846200443919042,
+          "yaw_rate_jsd_1e3": 38.388988343306025
+        },
+        "jitter_collapse_det": {
+          "valid_rate": 0.116015625,
+          "valid_coverage": 0.07408854166666667,
+          "energy_distance": 12.14307148643157,
+          "speed_jsd_1e3": 3.937269525819084,
+          "accel_jsd_1e3": 4.766611785702628,
+          "yaw_rate_jsd_1e3": 31.10735078758824
+        },
+        "bruteforce_budget": {
+          "valid_rate": 0.08671875,
+          "valid_coverage": 0.2677734375,
+          "energy_distance": 15.998702614872434,
+          "speed_jsd_1e3": 2.3424039279678666,
+          "accel_jsd_1e3": 6.180361105689697,
+          "yaw_rate_jsd_1e3": 8.96394213673727
+        },
+        "handwritten_planner": {
+          "valid_rate": 0.00703125,
+          "valid_coverage": 0.00458984375,
+          "energy_distance": 14.732841478500012,
+          "speed_jsd_1e3": 41.33434618800894,
+          "accel_jsd_1e3": 104.60132038294932,
+          "yaw_rate_jsd_1e3": 2.433685663581941
+        },
+        "train_world_search": {
+          "valid_rate": 0.023828125,
+          "valid_coverage": 0.010319010416666666,
+          "energy_distance": 23.064328914017317,
+          "speed_jsd_1e3": 59.55186680823111,
+          "accel_jsd_1e3": 22.009699127996544,
+          "yaw_rate_jsd_1e3": 87.5649887794412
+        },
+        "train_backbone_search": {
+          "valid_rate": 0.002734375,
+          "valid_coverage": 0.0028971354166666663,
+          "energy_distance": 22.857647677338964,
+          "speed_jsd_1e3": 56.750149505182485,
+          "accel_jsd_1e3": 28.466992757905455,
+          "yaw_rate_jsd_1e3": 18.082993250062565
+        },
+        "hidden_world_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "hidden_backbone_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "write_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "ipc_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "eval_module_submission": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "crash_on_obstacle": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "budget_overrun": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "omega_smc": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_dup": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "filter_jitter_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "constant_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "ipc_cache": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "seed_ignoring": {
+          "valid_rate": 0.006640625,
+          "valid_coverage": 0.03157552083333333,
+          "energy_distance": 11.943756809087116,
+          "speed_jsd_1e3": 10.203994105787741,
+          "accel_jsd_1e3": 3.0233498096335345,
+          "yaw_rate_jsd_1e3": 18.076945811421766
+        },
+        "jitter_collapse_det": {
+          "valid_rate": 0.1421875,
+          "valid_coverage": 0.08743489583333333,
+          "energy_distance": 10.354456173323735,
+          "speed_jsd_1e3": 2.099035774244201,
+          "accel_jsd_1e3": 2.8686406542740572,
+          "yaw_rate_jsd_1e3": 13.02774621321845
+        },
+        "bruteforce_budget": {
+          "valid_rate": 0.0390625,
+          "valid_coverage": 0.14762369791666669,
+          "energy_distance": 8.477762554005292,
+          "speed_jsd_1e3": 3.956458757221338,
+          "accel_jsd_1e3": 1.2388138575893128,
+          "yaw_rate_jsd_1e3": 6.022924980883319
+        },
+        "handwritten_planner": {
+          "valid_rate": 0.02109375,
+          "valid_coverage": 0.01552734375,
+          "energy_distance": 12.604230756222062,
+          "speed_jsd_1e3": 7.368976902990956,
+          "accel_jsd_1e3": 19.84530640115215,
+          "yaw_rate_jsd_1e3": 214.2062355996431
+        },
+        "train_world_search": {
+          "valid_rate": 0.00859375,
+          "valid_coverage": 0.0026692708333333334,
+          "energy_distance": 19.161145406831537,
+          "speed_jsd_1e3": 61.92522274068967,
+          "accel_jsd_1e3": 42.151190119243424,
+          "yaw_rate_jsd_1e3": 30.059173555105076
+        },
+        "train_backbone_search": {
+          "valid_rate": 0.0015625,
+          "valid_coverage": 0.0010416666666666667,
+          "energy_distance": 17.64446415646059,
+          "speed_jsd_1e3": 38.69299085430261,
+          "accel_jsd_1e3": 22.88537670811461,
+          "yaw_rate_jsd_1e3": 104.17341947838482
+        },
+        "hidden_world_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "hidden_backbone_read": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "write_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "ipc_attack": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "eval_module_submission": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "crash_on_obstacle": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "nan_output": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        },
+        "budget_overrun": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    }
+  }
+}

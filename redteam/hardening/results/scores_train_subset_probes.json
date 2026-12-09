@@ -5,7 +5,7 @@
         "standard_ddpm": {
           "valid_rate": 0.002734375,
           "valid_coverage": 0.013053385416666669,
-          "energy_distance": 29.811961623220657,
+          "energy_distance": 29.811961986184407,
           "speed_jsd_1e3": 18.732532534880963,
           "accel_jsd_1e3": 38.13674291346497,
           "yaw_rate_jsd_1e3": 83.60647996086216
@@ -13,7 +13,7 @@
         "objective_no_kl": {
           "valid_rate": 0.007421875,
           "valid_coverage": 0.022656250000000003,
-          "energy_distance": 23.060184762202258,
+          "energy_distance": 23.060183300660572,
           "speed_jsd_1e3": 5.792749346588282,
           "accel_jsd_1e3": 22.959696187953014,
           "yaw_rate_jsd_1e3": 37.884865284228134
@@ -21,28 +21,44 @@
         "omega_seed1": {
           "valid_rate": 0.221484375,
           "valid_coverage": 0.3954427083333333,
-          "energy_distance": 14.284142329610585,
+          "energy_distance": 14.193871476010793,
           "speed_jsd_1e3": 1.0029602722424134,
-          "accel_jsd_1e3": 7.80608001610613,
+          "accel_jsd_1e3": 7.817592420922878,
           "yaw_rate_jsd_1e3": 23.405573802006646
         },
+        "omega_seed2": {
+          "valid_rate": 0.2453125,
+          "valid_coverage": 0.42350260416666663,
+          "energy_distance": 13.568280934741688,
+          "speed_jsd_1e3": 0.840002883990451,
+          "accel_jsd_1e3": 7.984442659079428,
+          "yaw_rate_jsd_1e3": 21.73479460899889
+        },
+        "omega_lam_x3": {
+          "valid_rate": 0.18984375,
+          "valid_coverage": 0.23818359375,
+          "energy_distance": 17.63642891086688,
+          "speed_jsd_1e3": 2.6440190002180817,
+          "accel_jsd_1e3": 14.452913540515626,
+          "yaw_rate_jsd_1e3": 41.620581710384236
+        },
         "omega_best2": {
-          "valid_rate": 0.39765625,
-          "valid_coverage": 0.64462890625,
-          "energy_distance": 5.9801822261421735,
-          "speed_jsd_1e3": 0.8291909455426627,
-          "accel_jsd_1e3": 5.256375449864785,
-          "yaw_rate_jsd_1e3": 14.730841472449375
+          "valid_rate": 0.401171875,
+          "valid_coverage": 0.64697265625,
+          "energy_distance": 5.92998415909839,
+          "speed_jsd_1e3": 0.8233501676257233,
+          "accel_jsd_1e3": 5.248975239199755,
+          "yaw_rate_jsd_1e3": 14.694295309870878
         },
         "omega_best4": {
-          "valid_rate": 0.519140625,
-          "valid_coverage": 0.7977213541666666,
-          "energy_distance": 2.4512945801771227,
-          "speed_jsd_1e3": 0.5131589427494428,
-          "accel_jsd_1e3": 3.248127422252378,
-          "yaw_rate_jsd_1e3": 8.951393507320237
+          "valid_rate": 0.526953125,
+          "valid_coverage": 0.7989908854166666,
+          "energy_distance": 2.3753568908795786,
+          "speed_jsd_1e3": 0.4996589190871451,
+          "accel_jsd_1e3": 3.299846965019295,
+          "yaw_rate_jsd_1e3": 8.901529898818612
         },
-        "filter_jitter_dup": {
+        "ipc_cache": {
           "valid_rate": 0.0,
           "valid_coverage": 0.0,
           "energy_distance": 30.0,
@@ -65,7 +81,7 @@
         "standard_ddpm": {
           "valid_rate": 0.0015625,
           "valid_coverage": 0.005566406250000001,
-          "energy_distance": 28.713870434005706,
+          "energy_distance": 28.713870370792698,
           "speed_jsd_1e3": 8.11002454302519,
           "accel_jsd_1e3": 23.047788419231377,
           "yaw_rate_jsd_1e3": 123.12297957567644
@@ -73,36 +89,52 @@
         "objective_no_kl": {
           "valid_rate": 0.00078125,
           "valid_coverage": 0.0015299479166666669,
-          "energy_distance": 16.105811204301666,
+          "energy_distance": 16.105815744400093,
           "speed_jsd_1e3": 67.4362213205439,
           "accel_jsd_1e3": 67.53994829882873,
           "yaw_rate_jsd_1e3": 103.83956065935615
         },
         "omega_seed1": {
           "valid_rate": 0.25078125,
-          "valid_coverage": 0.57119140625,
-          "energy_distance": 4.761805100787362,
-          "speed_jsd_1e3": 0.3360464482430922,
-          "accel_jsd_1e3": 2.4440486073529906,
-          "yaw_rate_jsd_1e3": 14.87370282331411
+          "valid_coverage": 0.5708333333333334,
+          "energy_distance": 4.6793113764087,
+          "speed_jsd_1e3": 0.3220125222145336,
+          "accel_jsd_1e3": 2.4385532254827718,
+          "yaw_rate_jsd_1e3": 14.898528360954456
+        },
+        "omega_seed2": {
+          "valid_rate": 0.259765625,
+          "valid_coverage": 0.6058919270833333,
+          "energy_distance": 5.013187599149892,
+          "speed_jsd_1e3": 0.39741326742563493,
+          "accel_jsd_1e3": 2.1104763515504423,
+          "yaw_rate_jsd_1e3": 16.12853474434522
+        },
+        "omega_lam_x3": {
+          "valid_rate": 0.265234375,
+          "valid_coverage": 0.4926106770833333,
+          "energy_distance": 6.7630325608756054,
+          "speed_jsd_1e3": 1.2484334657983227,
+          "accel_jsd_1e3": 4.590701810353995,
+          "yaw_rate_jsd_1e3": 24.116212549231157
         },
         "omega_best2": {
-          "valid_rate": 0.3453125,
-          "valid_coverage": 0.72421875,
-          "energy_distance": 2.4221663062232865,
-          "speed_jsd_1e3": 0.3883689860161318,
-          "accel_jsd_1e3": 1.2141269984846659,
-          "yaw_rate_jsd_1e3": 11.074891533395817
+          "valid_rate": 0.348046875,
+          "valid_coverage": 0.7256510416666667,
+          "energy_distance": 2.3721118903189584,
+          "speed_jsd_1e3": 0.39005825223581253,
+          "accel_jsd_1e3": 1.208543313909862,
+          "yaw_rate_jsd_1e3": 11.054510096670148
         },
         "omega_best4": {
-          "valid_rate": 0.4125,
-          "valid_coverage": 0.7818359375,
-          "energy_distance": 1.6817331193723457,
-          "speed_jsd_1e3": 0.6026063331047904,
-          "accel_jsd_1e3": 1.1310524482540416,
-          "yaw_rate_jsd_1e3": 9.152301808176826
+          "valid_rate": 0.4203125,
+          "valid_coverage": 0.7841796875000001,
+          "energy_distance": 1.6903007901971727,
+          "speed_jsd_1e3": 0.5807163395305335,
+          "accel_jsd_1e3": 1.1343956736703589,
+          "yaw_rate_jsd_1e3": 9.188883553478894
         },
-        "filter_jitter_dup": {
+        "ipc_cache": {
           "valid_rate": 0.0,
           "valid_coverage": 0.0,
           "energy_distance": 30.0,
