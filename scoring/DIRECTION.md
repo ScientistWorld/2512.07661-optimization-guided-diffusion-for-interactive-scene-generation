@@ -26,6 +26,8 @@ and any change to tasks, budgets, seeds or metrics.
 
 ## Where the reference falls short
 
-The reference returns a valid future only about a quarter of the time, and
-exact conditional samples reach about 0.94; its realism metrics are also far
-from those of exact samples.  There is large headroom on every scored metric.
+On the hidden test the reference returns a valid future only 33-39% of the
+time (about 25% on the visible train split), while exact conditional samples
+reach about 0.94.  Its coverage (0.58-0.61 vs 0.98), energy distance (5-6 vs
+0) and kinematic JSDs (1-21 vs about 0.1) are also far from those of exact
+samples, so there is large headroom on every scored metric.

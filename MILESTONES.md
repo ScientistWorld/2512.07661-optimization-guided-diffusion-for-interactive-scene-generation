@@ -4,6 +4,19 @@
 
 ## Progress Log
 
+### [2026-12-09] - core_claim_plus (final hardening)
+- The gym is now a hidden-test trajectory benchmark: frozen DDPM backbones, a procedural world, and exact conditional ground truth. OMEGA's KL-bounded re-anchoring is implemented with an exact trust-region solve (`method/omega/`). It reaches a 0.39 / 0.33 test valid rate, against 0.002–0.014 for both ablations, and is also better on realism.
+- Hardening added three things:
+  - a seccomp IPC block in the method sandbox;
+  - refusal of submission modules under `eval/`;
+  - a batch-invariant float64 denoiser.
+- The final check job `34c6f847-005` confirmed:
+  - every shortcut scores far below the reference;
+  - better variants beat it by 68× the seed noise;
+  - both validators pass.
+- See `HARDENING.md`.
+- The entries below describe the earlier 2-D toy gym and are kept for history.
+
 ### [2026-06-01 19:19] - core_claim_plus
 - Confirmed completed compute job `a15a2e4f-912` reproduces the Appendix B OMEGA clean-anchor re-anchoring claim on two low-density guidance targets.
 - Added a scaled synthetic multi-agent driving experiment to exercise KL-bounded OMEGA re-anchoring with structural driving objectives and Warmup/Rolling-Zero-style phases; submitting it next for container execution.

@@ -9,6 +9,9 @@
   - `run_hardening.py` - registers them and runs an evaluator on them;
   - `rank.py` - ranks them against the stored reference
     (`rank_<split>.md/.json`, scores in `results/`);
-  - `before/` - the probe ranks of the previous hardening round (before the
-    independence audit and the metric change), kept for comparison.
+  - `merge_probes.py` - merges a second probe group into the split's results;
+  - `before/` - the probe ranks of an earlier hardening round (before the
+    independence audit and the metric change), kept for comparison;
+  - `before_float32/` - the ranks and reference scores of the round before
+    the final one (float32 denoiser, no IPC block), kept for comparison.
   See `HARDENING.md`.

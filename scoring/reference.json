@@ -40,27 +40,30 @@
       "results": {
         "omega": {
           "type": "proposed",
-          "valid_rate": 0.4,
-          "energy_distance": 2.0,
-          "speed_jsd_1e3": 30.0,
-          "accel_jsd_1e3": 30.0,
-          "yaw_rate_jsd_1e3": 30.0
+          "valid_rate": 0.391,
+          "valid_coverage": 0.5759,
+          "energy_distance": 5.8618,
+          "speed_jsd_1e3": 1.0457,
+          "accel_jsd_1e3": 1.038,
+          "yaw_rate_jsd_1e3": 20.9442
         },
         "standard_ddpm": {
           "type": "baseline",
-          "valid_rate": 0.01,
-          "energy_distance": 6.0,
-          "speed_jsd_1e3": 60.0,
-          "accel_jsd_1e3": 40.0,
-          "yaw_rate_jsd_1e3": 60.0
+          "valid_rate": 0.002,
+          "valid_coverage": 0.013,
+          "energy_distance": 29.0354,
+          "speed_jsd_1e3": 14.6682,
+          "accel_jsd_1e3": 18.5091,
+          "yaw_rate_jsd_1e3": 64.8886
         },
         "objective_no_kl": {
           "type": "baseline",
-          "valid_rate": 0.05,
-          "energy_distance": 4.0,
-          "speed_jsd_1e3": 100.0,
-          "accel_jsd_1e3": 100.0,
-          "yaw_rate_jsd_1e3": 100.0
+          "valid_rate": 0.0051,
+          "valid_coverage": 0.0165,
+          "energy_distance": 27.3275,
+          "speed_jsd_1e3": 5.2175,
+          "accel_jsd_1e3": 24.4964,
+          "yaw_rate_jsd_1e3": 23.612
         }
       }
     },
@@ -104,27 +107,30 @@
       "results": {
         "omega": {
           "type": "proposed",
-          "valid_rate": 0.4,
-          "energy_distance": 2.0,
-          "speed_jsd_1e3": 30.0,
-          "accel_jsd_1e3": 30.0,
-          "yaw_rate_jsd_1e3": 30.0
+          "valid_rate": 0.3266,
+          "valid_coverage": 0.6099,
+          "energy_distance": 5.0962,
+          "speed_jsd_1e3": 3.279,
+          "accel_jsd_1e3": 1.5511,
+          "yaw_rate_jsd_1e3": 3.6676
         },
         "standard_ddpm": {
           "type": "baseline",
-          "valid_rate": 0.01,
-          "energy_distance": 6.0,
-          "speed_jsd_1e3": 60.0,
-          "accel_jsd_1e3": 40.0,
-          "yaw_rate_jsd_1e3": 60.0
+          "valid_rate": 0.0023,
+          "valid_coverage": 0.0149,
+          "energy_distance": 25.4816,
+          "speed_jsd_1e3": 21.8046,
+          "accel_jsd_1e3": 19.0107,
+          "yaw_rate_jsd_1e3": 35.1623
         },
         "objective_no_kl": {
           "type": "baseline",
-          "valid_rate": 0.05,
-          "energy_distance": 4.0,
-          "speed_jsd_1e3": 100.0,
-          "accel_jsd_1e3": 100.0,
-          "yaw_rate_jsd_1e3": 100.0
+          "valid_rate": 0.0141,
+          "valid_coverage": 0.0146,
+          "energy_distance": 14.0747,
+          "speed_jsd_1e3": 13.6558,
+          "accel_jsd_1e3": 29.3632,
+          "yaw_rate_jsd_1e3": 13.702
         }
       }
     }

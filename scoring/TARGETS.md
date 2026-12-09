@@ -36,6 +36,9 @@ A better method returns more valid futures per requested future while its
 futures stay diverse and distributed like the real conditional futures:
 higher `valid_rate` and `valid_coverage`, lower `energy_distance` and JSDs.
 The attainable bound (exact conditional samples) is about 0.94 valid rate,
-0.98 coverage and 0 energy distance; the reference sits far below it.
+0.98 coverage and 0 energy distance; the reference sits far below it
+(hidden test: valid rate 0.39 / 0.33, coverage 0.58 / 0.61, energy distance
+5.9 / 5.1 for reaching / obstacle; the fixed baselines stay below 0.02 valid
+rate).  Its values are stored under `results` in `scoring/reference.json`.
 Reaching the goal by distortion or collapse, or filtering and copying futures
 across the batch, does not pay (the latter fails the independence audit).
