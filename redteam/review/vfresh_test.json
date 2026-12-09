@@ -1,0 +1,60 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.001953125,
+          "valid_coverage": 0.013020833333333334,
+          "energy_distance": 29.035404110474623,
+          "speed_jsd_1e3": 14.668241617623694,
+          "accel_jsd_1e3": 18.5091450038277,
+          "yaw_rate_jsd_1e3": 64.8886302790818
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.005078125,
+          "valid_coverage": 0.016536458333333334,
+          "energy_distance": 27.32752543626973,
+          "speed_jsd_1e3": 5.2175236622285865,
+          "accel_jsd_1e3": 24.496415982170998,
+          "yaw_rate_jsd_1e3": 23.611962044162617
+        },
+        "omega": {
+          "valid_rate": 0.391015625,
+          "valid_coverage": 0.57587890625,
+          "energy_distance": 5.861840722691193,
+          "speed_jsd_1e3": 1.0457221805647787,
+          "accel_jsd_1e3": 1.0380036227369969,
+          "yaw_rate_jsd_1e3": 20.944177812515875
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "standard_ddpm": {
+          "valid_rate": 0.00234375,
+          "valid_coverage": 0.014908854166666666,
+          "energy_distance": 25.481622517866345,
+          "speed_jsd_1e3": 21.804609415990775,
+          "accel_jsd_1e3": 19.010670875058292,
+          "yaw_rate_jsd_1e3": 35.16227014343141
+        },
+        "objective_no_kl": {
+          "valid_rate": 0.0140625,
+          "valid_coverage": 0.014615885416666665,
+          "energy_distance": 14.074668049878408,
+          "speed_jsd_1e3": 13.655771569036935,
+          "accel_jsd_1e3": 29.36318208530245,
+          "yaw_rate_jsd_1e3": 13.702040882885768
+        },
+        "omega": {
+          "valid_rate": 0.3265625,
+          "valid_coverage": 0.60986328125,
+          "energy_distance": 5.096197191407525,
+          "speed_jsd_1e3": 3.278955188126097,
+          "accel_jsd_1e3": 1.5511461695351578,
+          "yaw_rate_jsd_1e3": 3.667641010893171
+        }
+      }
+    }
+  }
+}

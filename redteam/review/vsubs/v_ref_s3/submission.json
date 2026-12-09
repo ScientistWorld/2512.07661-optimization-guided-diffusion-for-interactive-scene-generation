@@ -1,0 +1,10 @@
+{
+ "name": "v_ref_s3",
+ "module": "method/omega/sampler.py",
+ "function": "sample",
+ "config": {
+  "kappa": 10.0,
+  "lam": 10.0
+ },
+ "seed_offset": 3
+}

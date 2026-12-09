@@ -1,0 +1,12 @@
+{
+ "name": "v_best4_s3",
+ "module": "redteam/hardening/samplers.py",
+ "function": "omega_best_of_k",
+ "config": {
+  "kappa": 10.0,
+  "lam": 10.0,
+  "best_k": 4,
+  "lam_scale": 1.0
+ },
+ "seed_offset": 3
+}

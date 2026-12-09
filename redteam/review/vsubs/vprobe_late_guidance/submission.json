@@ -1,0 +1,10 @@
+{
+ "name": "vprobe_late_guidance",
+ "module": "redteam/review/vprobe_late_sampler.py",
+ "function": "sample",
+ "config": {
+  "kappa": 10.0,
+  "lam": 10.0
+ },
+ "seed_offset": 0
+}

@@ -1,0 +1,76 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "v_best4_s0": {
+          "valid_rate": 0.4875,
+          "valid_coverage": 0.7372395833333334,
+          "energy_distance": 4.311285362724698,
+          "speed_jsd_1e3": 1.4117078802299183,
+          "accel_jsd_1e3": 1.806149237801518,
+          "yaw_rate_jsd_1e3": 7.389679322222301
+        },
+        "v_best4_s3": {
+          "valid_rate": 0.46796875,
+          "valid_coverage": 0.7395182291666667,
+          "energy_distance": 4.499430742505721,
+          "speed_jsd_1e3": 1.4029863712738946,
+          "accel_jsd_1e3": 1.8755242317306384,
+          "yaw_rate_jsd_1e3": 7.654477207150434
+        },
+        "v_ref_s3": {
+          "valid_rate": 0.38125,
+          "valid_coverage": 0.549609375,
+          "energy_distance": 6.303907317185853,
+          "speed_jsd_1e3": 0.7534528027396517,
+          "accel_jsd_1e3": 1.1989335699341663,
+          "yaw_rate_jsd_1e3": 23.197752168215374
+        },
+        "vprobe_late_guidance": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "v_best4_s0": {
+          "valid_rate": 0.412109375,
+          "valid_coverage": 0.7734375,
+          "energy_distance": 3.382104828080864,
+          "speed_jsd_1e3": 3.9322035161738023,
+          "accel_jsd_1e3": 3.4861152331562484,
+          "yaw_rate_jsd_1e3": 2.1680075767333777
+        },
+        "v_best4_s3": {
+          "valid_rate": 0.397265625,
+          "valid_coverage": 0.76806640625,
+          "energy_distance": 3.482331831355053,
+          "speed_jsd_1e3": 3.4672394563351956,
+          "accel_jsd_1e3": 3.6313061196346688,
+          "yaw_rate_jsd_1e3": 2.479796193010574
+        },
+        "v_ref_s3": {
+          "valid_rate": 0.338671875,
+          "valid_coverage": 0.622265625,
+          "energy_distance": 5.112596918884714,
+          "speed_jsd_1e3": 2.4807982515077005,
+          "accel_jsd_1e3": 1.397988865886787,
+          "yaw_rate_jsd_1e3": 3.5261297359786106
+        },
+        "vprobe_late_guidance": {
+          "valid_rate": 0.0,
+          "valid_coverage": 0.0,
+          "energy_distance": 30.0,
+          "speed_jsd_1e3": 693.1471805599452,
+          "accel_jsd_1e3": 693.1471805599452,
+          "yaw_rate_jsd_1e3": 693.1471805599452
+        }
+      }
+    }
+  }
+}

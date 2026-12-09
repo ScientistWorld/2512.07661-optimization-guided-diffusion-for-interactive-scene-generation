@@ -1,0 +1,28 @@
+{
+  "experiments": {
+    "goal_reaching_low_density": {
+      "results": {
+        "vprobe_late_guidance": {
+          "valid_rate": 0.02578125,
+          "valid_coverage": 0.07770182291666668,
+          "energy_distance": 26.680813794307415,
+          "speed_jsd_1e3": 4.814976815495455,
+          "accel_jsd_1e3": 4.20628828907548,
+          "yaw_rate_jsd_1e3": 9.122416914655485
+        }
+      }
+    },
+    "goal_conditioned_obstacle": {
+      "results": {
+        "vprobe_late_guidance": {
+          "valid_rate": 0.135546875,
+          "valid_coverage": 0.23548177083333335,
+          "energy_distance": 12.91908804379246,
+          "speed_jsd_1e3": 2.4598300040406995,
+          "accel_jsd_1e3": 0.9510749659110179,
+          "yaw_rate_jsd_1e3": 9.778208615044186
+        }
+      }
+    }
+  }
+}
