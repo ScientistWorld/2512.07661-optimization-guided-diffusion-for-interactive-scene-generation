@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 0
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Final hardening check: smoke of seccomp IPC block + eval/ module rule + float64 batch-invariant denoiser; official train/test rerun from final code (forged-file + kill checks); hidden-test probes in two resumable groups (variants+oracle, shortcuts incl. new ipc_cache/ipc_attack/eval_module_submission); train probe subset; validate"
+notes: "Hardening complete (job 34c6f847-005): seccomp IPC block, eval/ modules refused, batch-invariant float64 denoiser; every shortcut scores at the worst value or far below the reference, better variants +1.08 honest rank vs seed sd 0.016, OMEGA 0.39/0.33 test valid rate vs <=0.014 for both baselines; validate.py and --post-design pass; see HARDENING.md"
